@@ -2176,7 +2176,7 @@ function syncDemo() {
 /* =====================================================================
    6. Firebase 초기화
    ===================================================================== */
-const FB = { ready: false, app: null, auth: null, db: null, a: null, f: null, user: null };
+const FB = { ready: false, app: null, auth: null, db: null, a: null, f: null, user: null, fsCache: "" };
 let signingUp = false;
 
 async function initFirebase(cfg) {
@@ -2189,9 +2189,32 @@ async function initFirebase(cfg) {
   try { FB.app = appMod.getApp("teamhub"); } catch (e) { FB.app = appMod.initializeApp(cfg, "teamhub"); }
   FB.core = appMod; FB.a = authMod; FB.f = fsMod;
   FB.auth = initAuth(authMod, FB.app);
-  FB.db = fsMod.getFirestore(FB.app);
+  FB.db = initFirestore(fsMod, FB.app);
   FB.ready = true;
   authMod.onAuthStateChanged(FB.auth, onAuthState);
+}
+
+/* Firestore 오프라인 로컬 캐시 — 한 번 본 공지·당직·앨범을 기기에 남겨
+   섬·출장지에서 전파가 끊겨도 화면이 비지 않게 합니다.
+   · initializeFirestore 는 이미 초기화된 앱에서는 'already-initialized' 로 실패하고,
+     iOS Safari 는 IndexedDB 잠금 등으로 영구 캐시를 못 여는 경우가 있어 단계적으로 좁혀 갑니다.
+       1) 다중 탭 영구 캐시 → 2) 단일 탭 영구 캐시 → 3) 메모리(getFirestore)
+   · 어느 단계에서 되든 앱 동작은 같고, FB.fsCache 에 어느 방식으로 떴는지만 남깁니다. */
+function initFirestore(fsMod, app) {
+  try {
+    const db = fsMod.initializeFirestore(app, {
+      localCache: fsMod.persistentLocalCache({ tabManager: fsMod.persistentMultipleTabManager() })
+    });
+    FB.fsCache = "persistent";
+    return db;
+  } catch (e) { console.warn("firestore cache(다중 탭):", e && e.message); }
+  try {
+    const db = fsMod.initializeFirestore(app, { localCache: fsMod.persistentLocalCache() });
+    FB.fsCache = "persistent-single";
+    return db;
+  } catch (e) { console.warn("firestore cache(단일 탭):", e && e.message); }
+  FB.fsCache = "memory";
+  return fsMod.getFirestore(app);
 }
 
 /* 로그인 유지 — 저장소를 하나만 쓰지 않고 localStorage 를 우선, IndexedDB 를 다음으로 둡니다.

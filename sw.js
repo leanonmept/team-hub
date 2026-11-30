@@ -6,10 +6,12 @@
      - 새 배포가 있으면 백그라운드에서 캐시를 갱신하고, 열려 있는 앱에
        '새 버전이 있어요' 신호를 보냅니다(앱 상단 배너 → 새로고침).
    · 아이콘·매니페스트는 거의 안 바뀌므로 캐시 우선.
-   · Firebase·기상청 API·카카오 등 외부 주소는 절대 건드리지 않습니다(그대로 네트워크).
+   · Firebase SDK(www.gstatic.com/firebasejs/10.14.1/)만 캐시해 두어, 전파가 약해도 앱 화면이
+     SDK 다운로드에서 멈추지 않게 합니다(캐시 우선).
+   · 그 밖의 Firebase API·기상청 API·카카오 등 외부 주소는 절대 건드리지 않습니다(그대로 네트워크).
    · SW 로직이나 캐시 목록을 바꾸면 SW_VERSION 을 올려 주세요.
    ===================================================================== */
-const SW_VERSION = "th-2026-11-30-13";
+const SW_VERSION = "th-2026-12-01-1";
 const CACHE = "teamhub-" + SW_VERSION;
 const SCOPE_PATH = new URL(self.registration.scope).pathname;   /* 예: /team-hub/ */
 const SHELL_INDEX = new URL("./index.html", self.location.href).href;
@@ -154,14 +156,16 @@ function offlinePage() {
   );
 }
 
-/* ---------- 아이콘·매니페스트 등: 캐시 우선 ---------- */
+/* ---------- 아이콘·매니페스트·Firebase SDK: 캐시 우선 ----------
+   불완전한 응답(오류·opaque)은 캐시에 넣지 않습니다 — 한 번 잘못 받은 빈 응답이
+   캐시에 남으면 이후 모든 실행이 그 응답으로 깨지기 때문입니다. */
 async function handleAsset(request) {
   const cache = await caches.open(CACHE);
   const hit = await cache.match(request, { ignoreSearch: true });
   if (hit) return hit;
   try {
     const res = await fetch(request);
-    if (res && res.ok) { try { await cache.put(request, res.clone()); } catch (e) {} }
+    if (res && res.ok && res.type !== "opaque") { try { await cache.put(request, res.clone()); } catch (e) {} }
     return res;
   } catch (e) {
     return new Response("", { status: 504, statusText: "offline" });
@@ -172,7 +176,12 @@ self.addEventListener("fetch", event => {
   const request = event.request;
   if (request.method !== "GET") return;                 /* 대화 전송 등은 그대로 네트워크 */
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return;      /* Firebase·기상청·카카오·지도는 손대지 않음 */
+  /* Firebase SDK(정적 파일)만 캐시 우선 — 앱 화면이 SDK를 기다리지 않게 */
+  if (url.origin === "https://www.gstatic.com" && url.pathname.indexOf("/firebasejs/10.14.1/") === 0) {
+    event.respondWith(handleAsset(request));
+    return;
+  }
+  if (url.origin !== self.location.origin) return;      /* Firebase API·기상청·카카오·지도는 손대지 않음 */
   if (url.pathname.indexOf(SCOPE_PATH) !== 0) return;   /* /team-hub/ 밖은 그대로 */
 
   const isDoc = request.mode === "navigate" ||
