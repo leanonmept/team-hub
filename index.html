@@ -572,6 +572,18 @@ mark.hl{background:#fff0ae;color:inherit;border-radius:3px;padding:0 1px;font-we
 .tpick .chip.on{background:#0b6d8f;border-color:#0b6d8f}
 .tpick .chip.add{color:var(--ink3);border-style:dashed;background:#fbfcfe}
 
+/* ============ ⛴️ 출장 섬 · 배편(출항시간·선박명) 선택 ============ */
+.isp-pick .chip{padding:8px 12px}
+.isp-pick .chip.on{background:#0b6d8f;border-color:#0b6d8f}
+#ferryChips .chip{padding:7px 11px;font-variant-numeric:tabular-nums}
+#ferryChips .chip .tm{display:inline-block;font-size:11px;font-weight:900;letter-spacing:-.02em;margin-right:1px;opacity:.72}
+#ferryChips .chip.on{background:#0b6d8f;border-color:#0b6d8f}
+#ferryChips .chip.on .tm{opacity:.95}
+#ferryChips .chip.mute{color:var(--ink3);border-style:dashed;background:#fbfcfe}
+#ferryChips .chip.mute.on{color:#fff;border-style:solid;background:#5b6a80;border-color:#5b6a80}
+#ferryWrap .tpick-count{margin-left:auto}
+#ferryWrap .tpick-count.ok{background:#e9f6fa;color:#0b6d8f;border-color:#cbe8f1;box-shadow:none}
+
 /* ============ 📸 사진 · 여러 장 올리기 ============ */
 .chip .cn{font-style:normal;font-size:10.5px;font-weight:800;opacity:.62;margin-left:3px}
 .pcell .ptg{
@@ -3435,6 +3447,20 @@ function openScheduleSheet(ds, presetUid, editEntry, mode) {
           '<label>종료일 <span style="font-weight:500;color:var(--ink3)">(1박 섬은 시작일 다음 날로 자동 · 직접 고른 값은 유지)</span></label>' +
           '<input type="date" id="schEnd" value="" min="' + ds + '">' +
           '<div class="hint" id="endWarn" role="alert" aria-live="polite" style="display:none;color:#b91c1c;font-weight:700;margin-top:6px"></div></div>') +
+        (isDuty ? "" :
+          /* ⛴️ 출장 섬 · 배편 — 섬을 고르면 그 섬의 인천 출발 배편(출항시간·선박명) 칩이 열립니다.
+             당일 섬·1박 섬일 때만 보이고, 교육으로 바꾸면 숨깁니다. (메모에 자동 입력) */
+          '<div class="field" id="islandPickWrap" style="display:none">' +
+            '<label>출장 섬 · 배편 선택 <span class="opt">선택</span></label>' +
+            '<div class="chips wrap isp-pick" id="islandChips">' +
+              SEA_ISLANDS.map(isl => '<button type="button" class="chip" data-island="' + esc(isl.name) + '" aria-pressed="false">' + esc(isl.name) + "</button>").join("") +
+            "</div>" +
+            '<div id="ferryWrap" style="display:none">' +
+              '<div class="tpick-head"><b>배편 <span class="opt">인천 출발</span></b><span class="tpick-count" id="ferrySrc">기본 시간표</span></div>' +
+              '<div class="chips wrap" id="ferryChips"></div>' +
+              '<div class="hint" id="ferryHint">배편까지 고르면 메모에 ‘섬 · 출항시간 선박명’이 자동으로 들어가요.</div>' +
+            "</div>" +
+          "</div>") +
         '<div class="field"><label>메모 (선택)</label><input type="text" id="schMemo" maxlength="40" placeholder="' + esc(MEMO_PH[curType] || "메모를 입력하세요") + '" value="' + esc(baseEntry ? (baseEntry.memo || "") : "") + '"></div>' +
         (isDuty ? '<div class="hint" style="margin:-4px 2px 8px">팀원끼리 상의해 담당자를 바꿀 수 있어요. 담당자를 바꾸면 누가·언제 바꿨는지 이력이 남습니다.</div>' : "") +
         '<div class="notice-bar">여기서 등록한 일정은 ' + (isDuty ? "<b>🏢 당직 달력</b>" : "<b>⛴️ 섬·교육 달력</b>") + "에 바로 표시됩니다.</div>";
@@ -3625,6 +3651,96 @@ function openScheduleSheet(ds, presetUid, editEntry, mode) {
         });
       }
       if (teamMulti) syncTeam();
+      /* ⛴️ 출장 섬 · 배편 선택 — 섬 칩을 누르면 그 섬의 인천 출발 배편 칩이 열리고,
+         배편까지 고르면 메모에 '백령도 · 08:30 코리아프라이드' 처럼 자동 입력됩니다. */
+      const islandWrap = $("#islandPickWrap", root);
+      const islandBox = $("#islandChips", root);
+      const ferryWrapEl = $("#ferryWrap", root);
+      const ferryBox = $("#ferryChips", root);
+      const ferrySrcEl = $("#ferrySrc", root);
+      let pickIsland = "", pickFerry = null, autoMemo = "";
+      const islandOn = () => picked === "day_island" || picked === "overnight_island";
+      const memoAutoText = () => pickIsland ? islandFerryLabel(pickIsland, pickFerry) : "";
+      /* 자동으로 넣은 메모일 때만 바꾸고, 직접 쓴 메모는 건드리지 않습니다 */
+      const putMemoAuto = () => {
+        if (!memoInp || !pickIsland) return;
+        const cur = String(memoInp.value || "").trim();
+        if (!cur || cur === autoMemo) { memoInp.value = memoAutoText(); autoMemo = memoInp.value; }
+      };
+      const dropMemoAuto = () => {
+        if (memoInp && autoMemo && String(memoInp.value || "").trim() === autoMemo) memoInp.value = "";
+        autoMemo = "";
+      };
+      const paintIslandChips = () => {
+        if (!islandBox) return;
+        $$("[data-island]", islandBox).forEach(b => {
+          const on = b.getAttribute("data-island") === pickIsland;
+          b.classList.toggle("on", on);
+          b.setAttribute("aria-pressed", on ? "true" : "false");
+        });
+      };
+      const paintFerries = () => {
+        if (!ferryBox || !ferryWrapEl) return;
+        if (!pickIsland) { ferryWrapEl.style.display = "none"; ferryBox.innerHTML = ""; return; }
+        ferryWrapEl.style.display = "";
+        const list = islandFerryList(pickIsland);
+        const src = islandFerrySrc(pickIsland);
+        if (ferrySrcEl) {
+          ferrySrcEl.textContent = src;
+          ferrySrcEl.classList.toggle("ok", src.indexOf("운항") >= 0);
+        }
+        ferryBox.innerHTML = '<button type="button" class="chip mute' + (pickFerry ? "" : " on") + '" data-ferry="" aria-pressed="' + (pickFerry ? "false" : "true") + '">미정</button>' +
+          list.map(f => {
+            const v = f.tm + " " + f.nm;
+            const on = !!pickFerry && pickFerry.tm === f.tm && pickFerry.nm === f.nm;
+            return '<button type="button" class="chip' + (on ? " on" : "") + '" data-ferry="' + esc(v) + '" aria-pressed="' + (on ? "true" : "false") + '">' +
+              '<span class="tm">' + esc(f.tm) + "</span> " + esc(f.nm) + "</button>";
+          }).join("");
+      };
+      const syncIslandPick = () => {
+        if (!islandWrap) return;
+        const on = islandOn();
+        islandWrap.style.display = on ? "" : "none";
+        if (!on) { dropMemoAuto(); pickIsland = ""; pickFerry = null; }
+        paintIslandChips();
+        paintFerries();
+      };
+      const chooseFerry = v => {
+        if (!pickIsland) return;
+        pickFerry = v ? (islandFerryList(pickIsland).filter(f => (f.tm + " " + f.nm) === v)[0] || null) : null;
+        putMemoAuto();
+        paintFerries();
+      };
+      if (islandBox) islandBox.addEventListener("click", ev => {
+        const b = ev.target.closest("[data-island]");
+        if (!b || !islandBox.contains(b)) return;
+        const nm = b.getAttribute("data-island") || "";
+        if (pickIsland === nm) { dropMemoAuto(); pickIsland = ""; pickFerry = null; }
+        else { pickIsland = nm; pickFerry = null; putMemoAuto(); }
+        paintIslandChips();
+        paintFerries();
+      });
+      if (ferryBox) ferryBox.addEventListener("click", ev => {
+        const b = ev.target.closest("[data-ferry]");
+        if (!b || !ferryBox.contains(b)) return;
+        chooseFerry(b.getAttribute("data-ferry") || "");
+      });
+      /* 수정 시트 — 메모에 섬·배편이 적혀 있으면 그 상태로 열어 둡니다
+         (새 표기 '08:30 코리아프라이드' 와 예전 표기 '코리아프라이드 08:30' 둘 다) */
+      (() => {
+        if (!islandWrap) return;
+        const parsed = islandFerryParse(baseEntry ? baseEntry.memo : "");
+        if (parsed.island) {
+          pickIsland = parsed.island;
+          pickFerry = parsed.ferry;
+          autoMemo = String((memoInp && memoInp.value) || "").trim();
+        }
+        syncIslandPick();
+        /* 오늘 운항 스케줄이 아직 없으면 한 번 받아 옵니다 — 실패하면 기본 시간표 그대로 */
+        if (!seaFerry && !seaFerryBusy && !seaFerryErr) {
+          Promise.resolve().then(() => seaFerryLoad()).then(() => paintFerries()).catch(() => {});
+        }
+      })();
       $$("#schPick button", root).forEach(b => b.addEventListener("click", () => {
         picked = b.dataset.type;
         $$("#schPick button", root).forEach(x => x.classList.toggle("on", x === b));
@@ -3635,6 +3751,7 @@ function openScheduleSheet(ds, presetUid, editEntry, mode) {
         if (endInp) fitEnd();
         if (memoInp && !memoInp.value) memoInp.placeholder = MEMO_PH[picked] || "메모를 입력하세요";
         syncTeam();
+        syncIslandPick();
       }));
       $$("[data-ms]", root).forEach(btn => btn.addEventListener("click", async () => {
         if (!canManageDuty()) return toast("관리자·당직 관리 권한자만 바꿀 수 있어요");
@@ -5432,7 +5549,19 @@ const SEA_FERRY_PORTS = {
 /* 대청도는 인천-백령 여객선이 경유하는 섬이라 운항 스케줄에 대청이 따로 나오지 않습니다.
    → 백령 항로 편으로 대신 보여 주고, 기준을 함께 적습니다. */
 const SEA_FERRY_ALIAS = { "대청도": { ports: ["백령"], label: "인천-백령 항로 경유" } };
-let seaFerry = null;          /* { at, ymd, total, byIsland } */
+/* ⛴️ 출장 섬 · 배편 고르기 — 섬별 기본 선박·시간표(오프라인·운항 스케줄 미로드 시 폴백).
+   실제 운항 스케줄(15142302 · 인천 출발)이 로드돼 있으면 그 선박·출항시간을 먼저 보여 줍니다. */
+const ISLAND_FERRIES = {
+  "백령도": [["코리아프라이드", "08:30"], ["코리아프린세스", "12:30"]],
+  "대청도": [["코리아프라이드", "08:30"], ["코리아프린세스", "12:30"]],
+  "소청도": [["코리아프라이드", "08:30"], ["코리아프린세스", "12:30"]],
+  "연평도": [["코리아킹", "08:00"], ["코리아킹", "13:00"]],
+  "덕적도": [["옹진훼미리호", "08:00"], ["코리아익스프레스카훼리", "08:30"], ["대부고속페리9호", "14:30"], ["옹진훼미리호", "14:30"]],
+  "자월도": [["코리아스타", "08:30"], ["대부고속페리9호", "14:30"]],
+  "이작도": [["대부고속페리", "07:50"], ["코리아스타", "08:30"], ["코리아피스", "08:30"], ["대부고속페리9호", "14:30"]],
+  "승봉도": [["대부고속페리", "07:50"], ["대부고속페리9호", "14:30"]]
+};
+let seaFerry = null;          /* { at, ymd, total, byIsland, sched } */
 let seaFerryBusy = false;
 let seaFerryErr = "";
 function seaFerryNorm(s) { return String(s == null ? "" : s).replace(/[\s\u00b7\u2027\u318d\u30fb\u2219]/g, ""); }
@@ -5503,6 +5632,67 @@ function seaFerryAgg(rows) {
   Object.keys(out).forEach(k => { if (out[k].direct) out[k].via = ""; });
   return out;
 }
+/* 운항 스케줄의 sail_tm(3~4자리) → 'HH:MM' */
+function seaFerryTime(t) {
+  const d = String(t == null ? "" : t).replace(/[^0-9]/g, "");
+  if (!d || d.length > 4) return "";
+  const p = ("0000" + d).slice(-4);
+  const hh = Number(p.slice(0, 2)), mm = Number(p.slice(2, 4));
+  if (hh > 23 || mm > 59) return "";
+  return p.slice(0, 2) + ":" + p.slice(2);
+}
+/* 섬별 '인천 출발' 배편 목록 — 선박명 + 출항시간. 항로명으로 경유 섬(자월·승봉·연평·대청)도 잇습니다. */
+function seaFerrySched(rows) {
+  const out = {};
+  SEA_ISLANDS.forEach(isl => { out[isl.name] = []; });
+  (rows || []).forEach(r => {
+    if (seaFerryNorm(r.oport_nm) !== "인천") return;              /* 인천 출발만 */
+    const nm = String(r.psnshp_nm || "").trim();
+    const tm = seaFerryTime(r.sail_tm);
+    if (!nm || !tm) return;
+    const de = seaFerryNorm(r.dest_nm);
+    const route = seaFerryNorm(r.nvg_seawy_nm || "") + "|" + seaFerryNorm(r.lcns_seawy_nm || "");
+    SEA_ISLANDS.forEach(isl => {
+      const ports = SEA_FERRY_PORTS[isl.name] || [];
+      const key = seaFerryNorm(isl.name.replace(/도$/, ""));
+      const direct = ports.some(p => de.indexOf(p) >= 0);
+      const viaRoute = !!key && route.indexOf(key) >= 0;
+      const alias = SEA_FERRY_ALIAS[isl.name];
+      const aliasHit = !!(alias && alias.ports.some(p => de.indexOf(p) >= 0));
+      if (!direct && !viaRoute && !aliasHit) return;
+      const arr = out[isl.name];
+      if (!arr.some(f => f.nm === nm && f.tm === tm)) arr.push({ nm: nm, tm: tm, st: String(r.nvg_se_nm || "") });
+    });
+  });
+  Object.keys(out).forEach(k => out[k].sort((a, b) => a.tm < b.tm ? -1 : (a.tm > b.tm ? 1 : 0)));
+  return out;
+}
+/* 고르는 목록 = 실제 운항 편(있으면) + 기본 시간표(빠진 것만), 출항시간 순 */
+function islandFerryList(name) {
+  const real = (seaFerry && seaFerry.sched && seaFerry.sched[name]) || [];
+  const base = (ISLAND_FERRIES[name] || []).map(x => ({ nm: x[0], tm: x[1] }));
+  const seen = {}, out = [];
+  real.forEach(f => { const k = f.tm + "|" + f.nm; if (seen[k]) return; seen[k] = 1; out.push({ nm: f.nm, tm: f.tm, real: true }); });
+  base.forEach(f => { const k = f.tm + "|" + f.nm; if (seen[k]) return; seen[k] = 1; out.push({ nm: f.nm, tm: f.tm }); });
+  out.sort((a, b) => a.tm < b.tm ? -1 : (a.tm > b.tm ? 1 : 0));
+  return out;
+}
+function islandFerrySrc(name) {
+  const real = (seaFerry && seaFerry.sched && seaFerry.sched[name]) || [];
+  return real.length ? "오늘 운항 스케줄" : "기본 시간표";
+}
+/* 메모 → 섬·배편 — '08:30 코리아프라이드' 와 예전 표기 '코리아프라이드 08:30' 둘 다 읽습니다. */
+function islandFerryParse(memo) {
+  const t = String(memo || "");
+  let island = "";
+  SEA_ISLANDS.forEach(isl => { if (!island && t.indexOf(isl.name) >= 0) island = isl.name; });
+  if (!island) return { island: "", ferry: null };
+  const list = islandFerryList(island);
+  let ferry = list.filter(f => t.indexOf(f.tm + " " + f.nm) >= 0 || t.indexOf(f.nm + " " + f.tm) >= 0)[0] || null;
+  if (!ferry) ferry = list.filter(f => t.indexOf(f.tm) >= 0 && t.indexOf(f.nm) >= 0)[0] || null;
+  return { island: island, ferry: ferry };
+}
+function islandFerryLabel(isl, f) { return f ? isl + " · " + f.tm + " " + f.nm : isl; }
 function seaFerryOf(name) { return (seaFerry && seaFerry.byIsland && seaFerry.byIsland[name]) || null; }
 function seaFerryReason(a) {
   if (!a) return "";
@@ -5542,7 +5732,7 @@ async function seaFerryLoad(force) {
       }
     }
     if (!rows) throw lastErr || new Error("운항정보를 받지 못했어요");
-    seaFerry = { at: Date.now(), ymd: ymd, total: rows.length, byIsland: seaFerryAgg(rows) };
+    seaFerry = { at: Date.now(), ymd: ymd, total: rows.length, byIsland: seaFerryAgg(rows), sched: seaFerrySched(rows) };
     seaFerryErr = "";
   } catch (e) {
     seaFerryErr = seaErrText(e);
