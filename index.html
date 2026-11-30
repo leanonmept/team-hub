@@ -5549,6 +5549,7 @@ function boardDatesInYear(y) {
   const baseD = new Date(MS_FIRST_BOARD + "T00:00:00");
   const y0 = new Date(y, 0, 1);
   let k = Math.floor((y0.getTime() - baseD.getTime()) / 86400000 / 14);
+  if (k < 0) k = 0;   /* 등판 규칙 기준일(2026-12-09) 이전 날짜는 등판일이 아님 */
   for (let i = 0; i < 40; i++, k++) {
     const ds = ymd(new Date(baseD.getTime() + k * 14 * 86400000));
     if (ds > to) break;
