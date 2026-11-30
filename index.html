@@ -3735,8 +3735,8 @@ function openScheduleSheet(ds, presetUid, editEntry, mode) {
         if (!islandWrap) return;
         const on = islandOn();
         islandWrap.style.display = on ? "" : "none";
-        /* 메모 칸은 당일 섬·1박 섬에서는 숨기고(2026-11-30 요청), 당직·교육에서만 보입니다 */
-        if (memoWrapEl) memoWrapEl.style.display = on ? "none" : "";
+        /* 메모 칸은 교육일 때만 보입니다(당일 섬·1박 섬·종류를 아직 고르지 않은 때는 숨김 — 2026-11-30 요청) */
+        if (memoWrapEl) memoWrapEl.style.display = (picked === "edu") ? "" : "none";
         if (!on) {
           dropMemoAuto();
           pickIsland = ""; pickFerry = null; pickFerryR = null;
