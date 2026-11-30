@@ -250,8 +250,9 @@ input,textarea,select{outline:none}
 #scr-main{display:none}
 #scr-main.active{display:flex}
 .hdr{
-  padding:calc(12px + env(safe-area-inset-top,0px)) 18px 10px; background:rgba(238,241,247,.86);
-  backdrop-filter:saturate(160%) blur(14px); border-bottom:1px solid rgba(20,26,36,.05);
+  /* 맨 위 헤더는 불투명 단색 — 흐릿하게(blur·반투명) 보이지 않게 */
+  padding:calc(12px + env(safe-area-inset-top,0px)) 18px 10px; background:#eef1f7;
+  backdrop-filter:none; -webkit-backdrop-filter:none; border-bottom:1px solid rgba(20,26,36,.07);
   display:flex;align-items:center;gap:10px;flex-shrink:0;z-index:5;
 }
 .hdr-logo{
@@ -272,7 +273,7 @@ input,textarea,select{outline:none}
 /* 🔔 알림(웹 푸시) 버튼 — 켜져 있으면 파랗게 */
 .hdr-bell{
   width:34px;height:34px;border-radius:11px;flex-shrink:0;display:flex;align-items:center;justify-content:center;
-  color:#7b8698;background:rgba(255,255,255,.7);border:1px solid rgba(20,26,36,.07);position:relative;
+  color:#7b8698;background:#fff;border:1px solid rgba(20,26,36,.07);position:relative;
 }
 .hdr-bell:active{transform:scale(.94)}
 .hdr-bell.on{color:#2f6bf6;background:#e9f0ff;border-color:#cfe0ff}
@@ -283,7 +284,7 @@ input,textarea,select{outline:none}
 /* 🔠 화면 글씨 크기 버튼 — 🔔 바로 왼쪽, 누를 때마다 기본 → 크게 → 더 크게 → 아주 크게 */
 .hdr-font{
   width:34px;height:34px;border-radius:11px;flex-shrink:0;display:flex;align-items:center;justify-content:center;
-  color:#7b8698;background:rgba(255,255,255,.7);border:1px solid rgba(20,26,36,.07);
+  color:#7b8698;background:#fff;border:1px solid rgba(20,26,36,.07);
   font-size:13px;font-weight:800;letter-spacing:-.04em;line-height:1;padding:0 0 1px;
   white-space:nowrap;overflow:hidden;
 }
@@ -383,6 +384,19 @@ input,textarea,select{outline:none}
 .article .ameta .who b{font-size:calc(13px * var(--fs,1));display:block}
 .article .ameta .who span{font-size:calc(11px * var(--fs,1));color:var(--ink3)}
 .article .body{font-size:calc(14.5px * var(--fs,1));line-height:1.78;padding:16px 0;color:#26303f;white-space:pre-wrap;word-break:break-word}
+/* 🖼️ 공지 첨부 사진 — 상세(본문 아래) · 작성/수정 썸네일 */
+.note-imgs{display:flex;flex-direction:column;gap:8px;padding:2px 0 14px}
+.note-imgs .imgbtn{display:block;width:100%;padding:0;border:0;background:#eef1f7;border-radius:12px;overflow:hidden;cursor:zoom-in;line-height:0}
+.note-imgs img{display:block;width:100%;height:auto;border-radius:12px}
+.note-imgs .cap{font-size:calc(10.5px * var(--fs,1));color:var(--ink3);margin:2px 2px 0;text-align:center}
+.nimg-edit{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 8px}
+.nimg-thumb{position:relative;width:calc((100% - 16px) / 3);aspect-ratio:1 / 1;border-radius:11px;overflow:hidden;background:#eef1f7;border:1px solid var(--line)}
+.nimg-thumb img{width:100%;height:100%;object-fit:cover;object-position:top center;display:block}
+.nimg-del{position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;background:rgba(15,20,30,.72);color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+.nimg-del svg{width:11px;height:11px}
+.nimg-empty{font-size:calc(11.5px * var(--fs,1));color:var(--ink3);padding:2px 2px 8px}
+.nt-img-add{font-size:calc(12px * var(--fs,1));font-weight:800;color:var(--brand-d);background:var(--brand-soft);border-radius:10px;padding:9px 10px;width:100%}
+.nt-img-add[disabled]{opacity:.5}
 .readbox{
   display:flex;align-items:center;gap:9px;padding:12px 13px;border-radius:14px;background:#f7f9fd;
   border:1px solid var(--line);font-size:calc(12px * var(--fs,1));color:var(--ink2);margin-bottom:8px;
@@ -2112,6 +2126,7 @@ function syncDemo() {
   S.announcements = (d.announcements || []).map(a => ({
     id: a.id, title: a.title, body: a.body, is_pinned: !!a.is_pinned, is_important: !!a.is_important,
     author_id: a.author_id, author_name: a.author_name, createdAt: a.createdAt,
+    images: noticeImagesOf(a),                        /* 🖼️ 첨부 사진 */
     poll: (a.poll && Array.isArray(a.poll.options) && a.poll.options.length >= 2)
       ? { question: a.poll.question || a.title, options: a.poll.options.map(String).slice(0, 6), multi: !!a.poll.multi }
       : null
@@ -4238,6 +4253,12 @@ function pollDetailHtml(a) {
     "</div>";
 }
 
+/* 🖼️ 공지 첨부 사진 — 배열이 아니거나 빈 값이 섞여 있어도 안전하게 3장까지만 씁니다. */
+function noticeImagesOf(a) {
+  const arr = (a && Array.isArray(a.images)) ? a.images : [];
+  return arr.filter(s => typeof s === "string" && s.indexOf("data:image/") === 0).slice(0, 3);
+}
+
 /* ---------- 🔍 공지 검색 (제목·본문·작성자) ---------- */
 function noticeHit(a, q) {
   if (!q) return true;
@@ -4331,6 +4352,7 @@ function noteCard(a) {
       (a.is_pinned ? '<span class="tag pin">📌 상단 고정</span>' : "") +
       (a.is_important ? '<span class="tag imp">필독</span>' : "") +
       (!read && !a.is_pinned ? '<span class="tag new">NEW</span>' : "") +
+      (noticeImagesOf(a).length ? '<span class="tag gray">🖼️ ' + noticeImagesOf(a).length + "</span>" : "") +
     "</div>" +
     "<h3>" + hlQ(a.title, q) + "</h3>" +
     '<p class="prev">' + hlQ(body, q) + "</p>" +
@@ -4348,6 +4370,7 @@ function openNote(id) {
   const readers = readBy(a.id).map(u => memberOf(u)).filter(Boolean);
   const comments = cmtsOf(a.id).slice().sort((x, y) => x.createdAt - y.createdAt);
   const canEdit = a.author_id === myUid() || isAdmin();
+  const imgs = noticeImagesOf(a);   /* 🖼️ 첨부 사진 */
 
   openSheet({
     title: "공지사항",
@@ -4368,6 +4391,11 @@ function openNote(id) {
         "</div>" +
         '<div class="body">' + esc(a.body) + "</div>" +
       "</div>" +
+      (imgs.length ? '<div class="note-imgs">' + imgs.map((src, i) =>
+        '<button type="button" class="imgbtn" data-nimg="' + i + '" aria-label="사진 ' + (i + 1) + ' 크게 보기">' +
+          '<img src="' + src + '" alt="공지 첨부 사진 ' + (i + 1) + '"></button>').join("") +
+        (imgs.length > 1 ? '<div class="cap">사진을 누르면 크게 볼 수 있어요</div>' : "") +
+        "</div>" : "") +
       pollDetailHtml(a) +
       '<div class="readbox ' + (read ? "done" : "") + '" id="readBox">' +
         '<span style="flex:1"><b>' + (read ? "읽음 확인 완료" : "아직 확인하지 않았어요") + "</b><br>" +
@@ -4399,6 +4427,8 @@ function openNote(id) {
         if (nb) { box.replaceWith(nb); bindVotes(root); }
       };
       bindVotes(root);
+      /* 🖼️ 첨부 사진 — 누르면 전체화면으로 크게 봅니다 */
+      $$("[data-nimg]", root).forEach(b => b.addEventListener("click", () => openNoticePhoto(imgs, Number(b.dataset.nimg))));
       const rb = $("#btnReadCheck", root);
       if (rb) rb.addEventListener("click", async () => {
         try { await dbMarkRead(a.id); openNote(a.id); } catch (e) { toast(fbErrMsg(e)); }
@@ -4439,7 +4469,13 @@ function noteDraftLoad() {
   try { const raw = localStorage.getItem(noteDraftId()); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
 }
 function noteDraftSave(o) {
-  try { localStorage.setItem(noteDraftId(), JSON.stringify(o)); } catch (e) {}
+  try { localStorage.setItem(noteDraftId(), JSON.stringify(o)); }
+  catch (e) {
+    /* 💾 저장 공간 부족 — 사진을 뺀 글·투표만이라도 보관해 봅니다 */
+    if (o && o.images && o.images.length) {
+      try { localStorage.setItem(noteDraftId(), JSON.stringify(Object.assign({}, o, { images: [] }))); } catch (e2) {}
+    }
+  }
 }
 function noteDraftClear() {
   try { localStorage.removeItem(noteDraftId()); } catch (e) {}
@@ -4467,6 +4503,12 @@ function openNoteEditor(existing) {
         ' <button type="button" id="ntDraftClear" style="margin-left:4px;background:#fff;border:1px solid #cfe0fb;border-radius:8px;padding:3px 8px;color:#1e4fa8;font-weight:700;font-size:calc(12px * var(--fs,1))">초안 지우기</button></div>' : "") +
       '<div class="field"><label>제목</label><input type="text" id="ntTitle" maxlength="60" placeholder="공지 제목" value="' + esc(a ? a.title : (d0 ? (d0.title || "") : "")) + '"></div>' +
       '<div class="field"><label>내용</label><textarea id="ntBody" rows="7" placeholder="팀원들에게 알릴 내용을 적어주세요.">' + esc(a ? a.body : (d0 ? (d0.body || "") : "")) + "</textarea></div>" +
+      '<div class="field"><label>🖼️ 사진 첨부 <span style="color:var(--ink3);font-weight:600">(최대 3장)</span></label>' +
+        '<input type="file" id="ntImgIn" accept="image/*" multiple style="display:none">' +
+        '<div class="nimg-edit" id="ntImgBox"></div>' +
+        '<button type="button" class="nt-img-add" id="ntImgAdd">+ 사진 추가</button>' +
+        '<div class="hint">사진은 올릴 때 자동으로 압축됩니다 (긴 변 1400px · 1장 260KB 이하)</div>' +
+      "</div>" +
       '<label class="mem" style="cursor:pointer"><input type="checkbox" id="ntImp" ' + ((a ? a.is_important : (d0 && d0.imp)) ? "checked" : "") + ' style="width:18px;height:18px;accent-color:#e5484d">' +
         '<div class="mi"><b>필독 공지</b><p>빨간 필독 배지가 붙습니다</p></div></label>' +
       '<label class="mem" style="cursor:pointer"><input type="checkbox" id="ntPin" ' + ((a ? a.is_pinned : (d0 && d0.pin)) ? "checked" : "") + ' style="width:18px;height:18px;accent-color:#2f6bf6">' +
@@ -4486,6 +4528,9 @@ function openNoteEditor(existing) {
     footer: '<button class="btn" id="ntSave">' + (a ? "수정 저장" : "공지 등록") + "</button>",
     onMount: root => {
       let opts = optVals.slice();
+      /* 🖼️ 첨부 사진 — 수정 모드에서는 기존 사진을 불러오고, 새 공지는 남아 있던 초안 사진을 이었습니다 */
+      const dImgs = (d0 && Array.isArray(d0.images)) ? noticeImagesOf({ images: d0.images }) : [];
+      let imgs = a ? noticeImagesOf(a) : dImgs.slice();
       /* 📝 초안 자동 보관 — 제목·내용·투표 설정이 바뀔 때마다(0.3초 쉬고) 이 기기에 저장합니다. */
       let draftTimer = null;
       const collectDraft = () => ({
@@ -4497,6 +4542,8 @@ function openNoteEditor(existing) {
         pollQ: ($("#ntPollQ", root) || {}).value || "",
         pollMulti: !!($("#ntPollMulti", root) || {}).checked,
         opts: opts.slice(),
+        /* 🖼️ 사진은 가벼을 때만 초안에 담습니다(localStorage 5MB 보호) */
+        images: (imgs.reduce((s, d) => s + String(d).length, 0) <= 900000) ? imgs.slice() : [],
         at: Date.now()
       });
       const saveDraft = () => {
@@ -4524,6 +4571,56 @@ function openNoteEditor(existing) {
         }));
       };
       drawOpts();
+      /* 🖼️ 사진 첨부 — 미리보기 썸네일 + 개별 삭제(✕), 최대 3장 */
+      const imgAdd = $("#ntImgAdd", root);
+      const imgIn = $("#ntImgIn", root);
+      let imgBusy = false;
+      const drawImgs = () => {
+        const box = $("#ntImgBox", root);
+        if (!box) return;
+        box.innerHTML = imgs.length
+          ? imgs.map((src, i) =>
+              '<div class="nimg-thumb"><img src="' + src + '" alt="첨부 사진 ' + (i + 1) + '">' +
+                '<button type="button" class="nimg-del" data-imgdel="' + i + '" aria-label="사진 ' + (i + 1) + ' 삭제">' + ICON.x + "</button></div>").join("")
+          : '<div class="nimg-empty">아직 첨부한 사진이 없습니다.</div>';
+        if (imgAdd) {
+          imgAdd.disabled = imgBusy || imgs.length >= 3;
+          imgAdd.textContent = imgBusy ? "사진 압축 중…" : (imgs.length >= 3 ? "사진은 최대 3장까지" : "+ 사진 추가");
+        }
+        $$("[data-imgdel]", box).forEach(b => b.addEventListener("click", () => {
+          if (imgBusy) return;
+          imgs.splice(Number(b.dataset.imgdel), 1);
+          drawImgs();
+          saveDraftSoon();
+        }));
+      };
+      drawImgs();
+      if (imgAdd && imgIn) {
+        imgAdd.addEventListener("click", () => { if (!imgBusy) imgIn.click(); });
+        imgIn.addEventListener("change", async () => {
+          const files = Array.prototype.slice.call(imgIn.files || []);
+          imgIn.value = "";
+          if (!files.length || imgBusy) return;
+          const room = 3 - imgs.length;
+          if (room <= 0) return toast("사진은 최대 3장까지 첨부할 수 있어요");
+          if (files.length > room) toast("사진은 최대 3장까지 — " + room + "장만 첨부했어요");
+          imgBusy = true;
+          drawImgs();
+          for (const f of files.slice(0, room)) {
+            /* 1장 260KB·3장 합계 예산 안으로 압축 — Firestore 문서 1MB 한도 보호 */
+            const others = imgs.reduce((s, d) => s + String(d).length, 0);
+            const budget = Math.min(NOTICE_IMG_MAX_CHARS, Math.max(120000, NOTICE_IMG_TOTAL_CHARS - others));
+            try {
+              const r = await compressNoticeImage(f, budget);
+              imgs.push(r.data);
+              drawImgs();
+              saveDraftSoon();
+            } catch (e) { toast("사진을 첨부하지 못했어요" + (f && f.name ? " (" + f.name + ")" : "")); }
+          }
+          imgBusy = false;
+          drawImgs();
+        });
+      }
       $("#ntPollOn", root).addEventListener("change", e => {
         $("#pollEditor", root).classList.toggle("hidden", !e.target.checked);
         saveDraftSoon();
@@ -4551,7 +4648,9 @@ function openNoteEditor(existing) {
         ["#ntTitle", "#ntBody", "#ntPollQ"].forEach(sel => { const el = $(sel, root); if (el) el.value = ""; });
         ["#ntImp", "#ntPin", "#ntPollOn", "#ntPollMulti"].forEach(sel => { const el = $(sel, root); if (el) el.checked = false; });
         opts = ["", ""];
+        imgs = [];
         drawOpts();
+        drawImgs();
         const pe = $("#pollEditor", root);
         if (pe) pe.classList.add("hidden");
         const bar = $("#ntDraftBar", root);
@@ -4572,6 +4671,8 @@ function openNoteEditor(existing) {
           poll = { question: ($("#ntPollQ", root).value.trim() || title).slice(0, 80), options: list, multi: $("#ntPollMulti", root).checked };
         }
         const data = { title: title, body: body, is_important: $("#ntImp", root).checked, is_pinned: $("#ntPin", root).checked, poll: poll };
+        /* 🖼️ 사진은 새 공지에는 항상, 수정에는 바뀐 때만 보냅니다 */
+        if (!a || JSON.stringify(imgs) !== JSON.stringify(noticeImagesOf(a))) data.images = imgs.slice();
         $("#ntSave", root).disabled = true;
         try {
           if (a) await dbUpdateNote(a.id, data); else await dbCreateNote(data);
@@ -4588,6 +4689,7 @@ function openNoteEditor(existing) {
 async function dbCreateNote(data) {
   const doc = { title: data.title, body: data.body, is_pinned: !!data.is_pinned, is_important: !!data.is_important,
     poll: data.poll || null,
+    images: Array.isArray(data.images) ? data.images.filter(s => typeof s === "string").slice(0, 3) : [],
     author_id: myUid(), author_name: S.user.name, createdAt: Date.now() };
   if (S.mode === "demo") {
     demoMutate(d => { d.announcements.unshift(Object.assign({ id: uid(), reads: [], comments: [], votes: {} }, doc)); });
@@ -4605,11 +4707,13 @@ async function dbCreateNote(data) {
   }
 }
 async function dbUpdateNote(id, data) {
+  const patch = Object.assign({}, data);
+  if ("images" in patch) patch.images = Array.isArray(patch.images) ? patch.images.filter(s => typeof s === "string").slice(0, 3) : [];
   if (S.mode === "demo") {
-    demoMutate(d => { const a = d.announcements.find(x => x.id === id); if (a) Object.assign(a, data, { updatedAt: Date.now() }); });
+    demoMutate(d => { const a = d.announcements.find(x => x.id === id); if (a) Object.assign(a, patch, { updatedAt: Date.now() }); });
   } else {
     const { doc, updateDoc } = FB.f;
-    await updateDoc(doc(FB.db, "announcements", id), Object.assign({}, data, { updatedAt: Date.now() }));
+    await updateDoc(doc(FB.db, "announcements", id), Object.assign({}, patch, { updatedAt: Date.now() }));
   }
 }
 async function dbDeleteNote(id) {
@@ -8075,6 +8179,92 @@ function openUpload(album) {
   });
 }
 
+/* 🖼️ 공지 첨부 사진 압축 — 긴 변 1400px 은 유지하고(세로로 긴 안내 이미지 글씨가 깨지지 않게)
+   base64 길이 기준 예산(1장 260KB · 3장 합계 760KB)을 넘으면 화질 → 크기를 차례로 낮춥니다. */
+const NOTICE_IMG_MAX_SIDE = 1400;
+const NOTICE_IMG_MAX_CHARS = 355000;      /* 1장 ≈ 260KB (base64 는 4/3 로 늘어남) */
+const NOTICE_IMG_TOTAL_CHARS = 760000;    /* 3장 합계 — Firestore 문서 1MB 한도에 여유 */
+function compressNoticeImage(file, budgetChars) {
+  const budget = Math.max(60000, Math.min(NOTICE_IMG_MAX_CHARS, budgetChars || NOTICE_IMG_MAX_CHARS));
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      try {
+        let side = NOTICE_IMG_MAX_SIDE, out = null;
+        for (let round = 0; round < 5 && !out; round++) {
+          const scale = Math.min(1, side / Math.max(img.width, img.height));
+          const w = Math.max(1, Math.round(img.width * scale));
+          const h = Math.max(1, Math.round(img.height * scale));
+          const c = document.createElement("canvas");
+          c.width = w; c.height = h;
+          const ctx = c.getContext("2d");
+          ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+          let q = 0.82, data = c.toDataURL("image/jpeg", q);
+          while (data.length > budget && q > 0.45) { q -= 0.07; data = c.toDataURL("image/jpeg", q); }
+          if (data.length <= budget) out = { data: data, w: w, h: h, kb: Math.round(data.length * 0.75 / 1024) };
+          else side = Math.max(600, Math.round(side * 0.8));
+        }
+        URL.revokeObjectURL(url);
+        if (out) resolve(out); else reject(new Error("사진을 충분히 압축하지 못했습니다"));
+      } catch (e) { URL.revokeObjectURL(url); reject(e); }
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("이미지를 읽을 수 없습니다")); };
+    img.src = url;
+  });
+}
+
+/* 🖼️ 공지 사진 전체화면 보기 — 공지 시트 위에 겹치므로 닫으면 그 자리로 돌아옵니다. */
+function openNoticePhoto(list, idx) {
+  const imgs = (list || []).filter(s => typeof s === "string" && s.indexOf("data:image/") === 0);
+  if (!imgs.length) return;
+  const layer = $("#layer");
+  if (!layer) return;
+  const old = $("#nlb");
+  if (old) old.remove();
+  let i = Math.max(0, Math.min(imgs.length - 1, Number(idx) || 0));
+  const el = document.createElement("div");
+  el.className = "lightbox";
+  el.id = "nlb";
+  layer.appendChild(el);
+  const draw = () => {
+    el.innerHTML =
+      '<div style="display:flex;align-items:center;gap:8px;padding:12px 14px;color:#fff;flex-shrink:0">' +
+        '<span style="flex:1;font-size:calc(12.5px * var(--fs,1));font-weight:800;opacity:.88">🖼️ 공지 사진 ' + (i + 1) + " / " + imgs.length + "</span>" +
+        '<button id="nlbClose" aria-label="닫기" style="color:#fff;padding:8px;margin:-4px">' +
+          '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>' +
+      "</div>" +
+      '<div id="nlbStage" style="flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:0 6px">' +
+        '<img src="' + imgs[i] + '" alt="공지 첨부 사진 ' + (i + 1) + '" style="max-width:100%;max-height:100%;object-fit:contain;border-radius:6px">' +
+      "</div>" +
+      (imgs.length > 1
+        ? '<div style="display:flex;align-items:center;justify-content:center;gap:10px;padding:10px 0 calc(14px + var(--safe-b));flex-shrink:0">' +
+            '<button id="nlbPrev" aria-label="이전 사진" style="color:#fff;background:rgba(255,255,255,.14);border-radius:11px;padding:9px 16px;font-size:calc(12.5px * var(--fs,1));font-weight:800;' + (i === 0 ? "opacity:.35" : "") + '">← 이전</button>' +
+            '<span style="color:rgba(255,255,255,.6);font-size:calc(11px * var(--fs,1))">' + (i + 1) + " / " + imgs.length + "</span>" +
+            '<button id="nlbNext" aria-label="다음 사진" style="color:#fff;background:rgba(255,255,255,.14);border-radius:11px;padding:9px 16px;font-size:calc(12.5px * var(--fs,1));font-weight:800;' + (i === imgs.length - 1 ? "opacity:.35" : "") + '">다음 →</button>' +
+          "</div>"
+        : '<div style="height:calc(14px + var(--safe-b));flex-shrink:0"></div>');
+    $("#nlbClose", el).addEventListener("click", close);
+    const pv = $("#nlbPrev", el), nx = $("#nlbNext", el);
+    if (pv) pv.addEventListener("click", () => { if (i > 0) { i--; draw(); } });
+    if (nx) nx.addEventListener("click", () => { if (i < imgs.length - 1) { i++; draw(); } });
+    const stage = $("#nlbStage", el);
+    if (stage) stage.addEventListener("click", e => { if (e.target === stage) close(); });
+  };
+  const onKey = e => {
+    if (e.key === "Escape") { e.stopPropagation(); e.preventDefault(); close(); }
+    else if (e.key === "ArrowLeft" && i > 0) { i--; draw(); }
+    else if (e.key === "ArrowRight" && i < imgs.length - 1) { i++; draw(); }
+  };
+  const close = () => {
+    document.removeEventListener("keydown", onKey, true);
+    el.remove();
+  };
+  document.addEventListener("keydown", onKey, true);
+  draw();
+}
+
 function openPhoto(id) {
   const p = S.photos.find(x => x.id === id);
   if (!p) return;
@@ -9856,6 +10046,7 @@ function startSubs() {
       const v = d.data() || {};
       return { id: d.id, title: v.title || "", body: v.body || "", is_pinned: !!v.is_pinned, is_important: !!v.is_important,
         author_id: v.author_id || v.author_uid || "", author_name: v.author_name || "", createdAt: toMs(v.createdAt),
+        images: noticeImagesOf(v),                      /* 🖼️ 첨부 사진 */
         poll: (v.poll && Array.isArray(v.poll.options) && v.poll.options.length >= 2)
           ? { question: v.poll.question || v.title || "", options: v.poll.options.map(String).slice(0, 6), multi: !!v.poll.multi }
           : null };

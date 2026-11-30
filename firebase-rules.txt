@@ -37,6 +37,7 @@
                               canManageDuty = true  : 당직 관리(명단·재배정·행사일·자동 배정)
      announcements/{id}     { title, body, is_pinned, is_important, author_id,
                               author_name, createdAt,
+                              images: ["data:image/jpeg;base64,…", …] | [],   /* 최대 3장 */
                               poll: { question, options:[string], multi:boolean } | null }
        └ comments/{cid}     { author_id, author_name, body, createdAt }
        └ reads/{uid}        { uid, name, at }
@@ -145,6 +146,10 @@ service cloud.firestore {
     function onlyChanged(keys) {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
     }
+    /* 🖼️ 공지 사진 — 배열 최대 3장 (수정 시에는 바뀐 경우에만 검사) */
+    function validNoticeImages(v) {
+      return v is list && v.size() <= 3;
+    }
     function validStatus(s) {
       return s in ['', 'day_island', 'overnight_island', 'duty', 'edu'];
     }
@@ -227,11 +232,15 @@ service cloud.firestore {
         && request.resource.data.title.size() > 0
         && request.resource.data.title.size() <= 60
         && request.resource.data.body is string
-        && request.resource.data.body.size() <= 20000;
+        && request.resource.data.body.size() <= 20000
+        /* 🖼️ 공지 사진 — 최대 3장 */
+        && (!('images' in request.resource.data) || validNoticeImages(request.resource.data.images));
 
       allow update: if isApproved()
         && (resource.data.author_id == request.auth.uid || isAdmin())
-        && onlyChanged(['title','body','is_pinned','is_important','poll','updatedAt','author_id','author_name']);
+        && onlyChanged(['title','body','is_pinned','is_important','poll','images','updatedAt','author_id','author_name'])
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['images'])
+            || validNoticeImages(request.resource.data.images));
 
       allow delete: if isApproved()
         && (resource.data.author_id == request.auth.uid || isAdmin());
