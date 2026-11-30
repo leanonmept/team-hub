@@ -7202,7 +7202,13 @@ function renderDuty() {
     if (ds && !mySeen[ds]) { mySeen[ds] = 1; myNext.push(e); }
   });
   const mineNext = myNext[0];
-  const dateLabelOf = e => entryStart(e) === todayStr ? "오늘" : shortDate(entryStart(e)).replace("/", "월 ") + "일";
+  /* 날짜 옆에 요일을 붙입니다 — 예: "12월 17일(목)", 오늘은 "오늘(화)".
+     날짜 문자열에 T12:00:00 을 붙여 만들면 시간대가 어긋나도 요일이 하루 밀리지 않습니다. */
+  const dowOf = ds => DAYS[new Date(ds + "T12:00:00").getDay()];
+  const dateLabelOf = e => {
+    const ds = entryStart(e);
+    return (ds === todayStr ? "오늘" : shortDate(ds).replace("/", "월 ") + "일") + "(" + dowOf(ds) + ")";
+  };
   let myVal, mySub;
   if (!mineNext) {
     myVal = "예정 없음";
