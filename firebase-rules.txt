@@ -37,7 +37,7 @@
                               canManageDuty = true  : 당직 관리(명단·재배정·행사일·자동 배정)
      announcements/{id}     { title, body, is_pinned, is_important, author_id,
                               author_name, createdAt,
-                              images: ["data:image/jpeg;base64,…", …] | [],   /* 최대 3장 */
+                              images: ["data:image/jpeg;base64,…", …] | [],   (최대 3장)
                               poll: { question, options:[string], multi:boolean } | null }
        └ comments/{cid}     { author_id, author_name, body, createdAt }
        └ reads/{uid}        { uid, name, at }
