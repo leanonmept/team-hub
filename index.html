@@ -392,7 +392,11 @@ input,textarea,select{outline:none}
 .day:active{background:var(--line2)}
 .day .num{font-size:12px;font-weight:700;color:var(--ink);width:22px;height:22px;display:flex;align-items:center;justify-content:center;border-radius:50%}
 .day.out .num{color:#c3cad8}
-.day.today .num{background:var(--brand);color:#fff;box-shadow:0 3px 8px -3px rgba(47,107,246,.9)}
+.day.today:not(.out) .num{background:#2563eb;color:#fff;box-shadow:0 3px 8px -3px rgba(37,99,235,.9)}
+/* ✨ 오늘 칸 — 굵은 파란 테두리 + 연한 하늘색 배경 · 날짜 옆 '오늘' 태그 (당직 5열 · 섬·교육 7열 공통) */
+.day.today:not(.out){background:#eff6ff;box-shadow:inset 0 0 0 2px #2563eb}
+.day .numrow{display:flex;align-items:center;justify-content:center;gap:3px;line-height:1;max-width:100%}
+.tdtag{font-style:normal;font-size:7px;font-weight:800;line-height:1;padding:2px 3px;border-radius:4px;background:#2563eb;color:#fff;letter-spacing:-.04em;white-space:nowrap}
 .day.sel{background:var(--brand-soft);box-shadow:inset 0 0 0 1.5px #bfd2ff}
 .day .dcells{width:100%;display:flex;flex-direction:column;gap:1.5px;align-items:stretch;padding:0 1px}
 .day .dpill{
@@ -406,7 +410,8 @@ input,textarea,select{outline:none}
 .day .dpill.merged{font-size:6.5px;letter-spacing:-.1em;padding:1px 0}
 .dpill.island-day{background:#0ea5e9}
 .dpill.island-night{background:#2b3480}
-.dpill.duty{background:#e58a09}
+.dpill.duty{background:#f1f5f9;color:#334155}
+.dpill.duty.mine{background:#1e3a5f;color:#fff}
 .dpill.edu{background:#059669}
 .dpill.board{background:#dc2626}
 .dpill.opinion{background:#2563eb}
@@ -430,7 +435,7 @@ input,textarea,select{outline:none}
 .legend i{width:7px;height:7px;border-radius:2px;display:block}
 .legend i.island-day{background:#0ea5e9}
 .legend i.island-night{background:#2b3480}
-.legend i.duty{background:#e58a09}
+.legend i.duty{background:#1e3a5f}
 .legend i.edu{background:#059669}
 .legend i.board{background:#dc2626}
 .legend i.opinion{background:#2563eb}
@@ -1037,7 +1042,7 @@ mark.hl{background:#fff0ae;color:inherit;border-radius:3px;padding:0 1px;font-we
 .cal.fivecol .day.out{background:#fcfcfd;border-color:#f4f6fa}
 .cal.fivecol .day .num{font-size:14px;font-weight:800;width:24px;height:24px}
 .cal.fivecol .day.out .num{color:#cdd3de}
-.cal.fivecol .day.hasmine{background:#fffaf0;border-color:#ffe3b0}
+.cal.fivecol .day.hasmine{background:#f8fafc;border-color:#cbd5e1}
 .cal.fivecol .day.hol{background:#fffafa;border-color:#fbe0e0}
 /* 🎈 행사일 — 칸 전체를 연보라로 음영(공휴일 연분홍과 구분) + 행사명 */
 .cal.fivecol .day.evday{background:#f3f0ff;border-color:#ddd6fe}
@@ -1051,11 +1056,14 @@ mark.hl{background:#fff0ae;color:inherit;border-radius:3px;padding:0 1px;font-we
   line-height:1.25;max-height:2.9em;
 }
 .cal.fivecol .day .dcells{gap:3px;padding:0}
-.cal.fivecol .day .dpill.duty{font-size:13px;font-weight:800;line-height:1.22;padding:3px 1px;border-radius:7px;background:#fff1d6;color:#8a4b00;border:1px solid #ffdfa4;letter-spacing:-.04em;white-space:normal;word-break:break-all;display:block}
-.cal.fivecol .day .dpill.duty.mine{background:#e58a09;color:#fff;border-color:#e58a09;box-shadow:0 2px 6px -3px rgba(229,138,9,.9)}
-/* 🖋️ 간사·간사보조가 당직인 날 — 보라 테두리로 구분 */
-.cal.fivecol .day .dpill.duty.des{border-color:#b794f6;box-shadow:inset 0 0 0 1px #dcccfb}
-.cal.fivecol .day .dpill.duty.mine.des{box-shadow:inset 0 0 0 2px #e9dcff,0 2px 6px -3px rgba(229,138,9,.9)}
+/* 🏢 당직 알약 — 일반 연회색 / 내 당직 딥 네이비 (간사·간사보조 구분 없이 동일한 색) */
+.cal.fivecol .day .dpill.duty{font-size:13px;font-weight:800;line-height:1.22;padding:3px 1px;border-radius:7px;background:#f1f5f9;color:#334155;border:1px solid #e2e8f0;letter-spacing:-.04em;white-space:normal;word-break:break-all;display:block;box-shadow:none}
+.cal.fivecol .day .dpill.duty.mine{background:#1e3a5f;color:#fff;border-color:#1e3a5f;box-shadow:none}
+.cal.fivecol .day .dpill.duty.des,.cal.fivecol .day .dpill.duty.mine.des{background:#f1f5f9;color:#334155;border-color:#e2e8f0;box-shadow:none}
+.cal.fivecol .day .dpill.duty.mine.des{background:#1e3a5f;color:#fff;border-color:#1e3a5f}
+/* ✨ 오늘 칸 (당직 달력) — 내 당직 칸 색보다 우선 */
+.cal.fivecol .day.today:not(.out){background:#eff6ff;border:2px solid #2563eb;box-shadow:none}
+.cal.fivecol .day.hasmine.today:not(.out){background:#eff6ff;border-color:#2563eb}
 .cal.fivecol .day .dpill.hols{font-size:10px;font-weight:800;padding:2px 1px;border-radius:5px;letter-spacing:-.05em}
 .cal.fivecol .day .dpill.event{font-size:10px;font-weight:800;padding:2px 1px;border-radius:5px;letter-spacing:-.05em}
 .cal.fivecol .day .dpill.more{font-size:9.5px;padding:2px}/* 맨 위 당직자 → 아래 등판(빨강) · 의소기한(파랑) · 조사기한(초록) */
@@ -3326,7 +3334,7 @@ function openScheduleSheet(ds, presetUid, editEntry, mode) {
     ? designatedMembers().filter(dm => entries.some(e => e.type === "duty" && e.memberId === dm.uid))
     : [];
   const desClashHtml = boardHit.length
-    ? '<div class="notice-bar" style="background:#fff1f1;border-color:#fecaca;color:#b91c1c">⚠️ 이 날은 📋 등판일이에요. ' + esc(boardHit.map(dm => EXEC_ROLES[dm.execRole] + " " + dm.name).join(" · ")) + ' 님이 당직으로 잡혀 있어요 — 간사·간사보조는 등판날에 당직을 배정하지 않는 것이 원칙이에요. 아래에서 다른 팀원으로 바꿔 주세요.</div>'
+    ? '<div class="notice-bar" style="background:#fff1f1;border-color:#fecaca;color:#b91c1c">⚠️ 이 날은 📋 ' + esc(boardRoundLabel(ds)) + '이에요. ' + esc(boardHit.map(dm => EXEC_ROLES[dm.execRole] + " " + dm.name).join(" · ")) + ' 님이 당직으로 잡혀 있어요 — 간사·간사보조는 등판날에 당직을 배정하지 않는 것이 원칙이에요. 아래에서 다른 팀원으로 바꿔 주세요.</div>'
     : "";
 
   const listHtml = dutyItems.length ? dutyItems.map(e => {
@@ -3399,7 +3407,7 @@ function openScheduleSheet(ds, presetUid, editEntry, mode) {
       const on = msItems.some(x => x.type === t);
       const auto = msRuleTypes(ds).indexOf(t) >= 0;
       return '<button type="button" class="ms-chip ' + s.cls + (on ? " on" : "") + '" data-ms="' + t + '"' + (canManageDuty() ? "" : " disabled") + '>' +
-        '<i class="dot"></i><span>' + s.label + "</span>" + (auto ? '<em>자동</em>' : "") + (on ? '<b class="ok">✓</b>' : "") + "</button>";
+        '<i class="dot"></i><span>' + (t === "board_meeting" ? boardRoundLabel(ds) : s.label) + "</span>" + (auto ? '<em>자동</em>' : "") + (on ? '<b class="ok">✓</b>' : "") + "</button>";
     }).join("") + "</div>" +
     '<div class="hint" style="margin:6px 2px 0">' + (canManageDuty()
       ? "누르면 이 날에 붙이거나 뺍니다. 규칙 날짜(등판=격주 수요일 · 의소기한=등판 전주 목요일 · 조사기한=하루 전)는 자동으로 뜨고, 뺄 날짜만 따로 뺄 수 있어요."
@@ -5531,6 +5539,34 @@ function msOn(ds) {
   });
   return MS_TYPES.filter(t => list.some(x => x.type === t)).map(t => list.filter(x => x.type === t)[0]);
 }
+/* 📋 등판 차수 — 2027년부터는 그 해 안의 등판일 순서를 세어 'N차 등판' (해마다 1차로 리셋)
+   · 대상 = 규칙 등판일(격주 수요일 · msOff로 뺀 날 제외) + 직접 넣은 등판일
+   · 2026년까지는 예전처럼 그냥 '등판' */
+const BOARD_ROUND_FROM = "2027-01-01";
+function boardDatesInYear(y) {
+  const from = y + "-01-01", to = y + "-12-31";
+  const set = {}, off = msOffList();
+  const baseD = new Date(MS_FIRST_BOARD + "T00:00:00");
+  const y0 = new Date(y, 0, 1);
+  let k = Math.floor((y0.getTime() - baseD.getTime()) / 86400000 / 14);
+  for (let i = 0; i < 40; i++, k++) {
+    const ds = ymd(new Date(baseD.getTime() + k * 14 * 86400000));
+    if (ds > to) break;
+    if (ds >= from && off.indexOf(msKey(ds, "board_meeting")) < 0) set[ds] = 1;
+  }
+  (S.duty || []).forEach(e => {
+    if (e.type !== "board_meeting") return;
+    const s = entryStart(e);
+    if (s && s >= from && s <= to) set[s] = 1;
+  });
+  return Object.keys(set).sort();
+}
+function boardRoundLabel(ds) {
+  if (!ds || ds < BOARD_ROUND_FROM) return "등판";
+  const list = boardDatesInYear(ds.slice(0, 4));
+  const i = list.indexOf(ds);
+  return ((i >= 0 ? i : list.filter(x => x < ds).length) + 1) + "차 등판";
+}
 /* 저장 — 규칙 밖 날짜에 직접 넣을 때 */
 async function dbSaveMilestone(ds, type) {
   const id = ds + "_ms_" + type;
@@ -6901,7 +6937,8 @@ function renderDuty() {
     const msTakes = Math.min(msList.length, 2);
     const msShown = msList.slice(0, msTakes).map(x => {
       const s = STATUS[x.type] || STATUS.duty;
-      return '<span class="dpill ms ' + s.cls + '" title="' + esc(s.label) + '">' + esc(s.label) + "</span>";
+      const lbl = x.type === "board_meeting" ? boardRoundLabel(ds) : s.label;
+      return '<span class="dpill ms ' + s.cls + '" title="' + esc(lbl) + '">' + esc(lbl) + "</span>";
     }).join("");
     const more = (list.length > takes ? '<span class="dpill more">+' + (list.length - takes) + "명</span>" : "") +
       (msList.length > msTakes ? '<span class="dpill more">+' + (msList.length - msTakes) + "</span>" : "");
@@ -6911,7 +6948,7 @@ function renderDuty() {
     const hol = inMonth ? holidayName(ds) : "";
     return '<div class="day' + (inMonth ? "" : " out") + (ds === todayStr ? " today" : "") + (mine ? " hasmine" : "") + (hol ? " hol" : "") + (ev ? " evday" : "") + (editedDay ? " edited" : "") +
         '" data-day="' + ds + '"' + (ev ? ' data-event="' + esc(ev.title) + '"' : "") + (hol ? ' title="' + esc(hol) + ' (공휴일)"' : "") + ">" +
-        '<span class="num">' + d.getDate() + (editedDay ? '<i class="edmark" title="담당자가 바뀐 날">✎</i>' : "") + "</span>" +
+        '<span class="numrow"><span class="num">' + d.getDate() + (editedDay ? '<i class="edmark" title="담당자가 바뀐 날">✎</i>' : "") + "</span>" + (inMonth && ds === todayStr ? '<i class="tdtag">오늘</i>' : "") + "</span>" +
         '<div class="dcells"' + (pad ? ' style="padding-top:' + pad + 'px"' : "") + ">" +
           shown + msShown + more +
           (ev ? '<span class="dpill event" title="' + esc(ev.title) + '">🎈 ' + esc(ev.title) + "</span>" : "") +
@@ -6953,7 +6990,7 @@ function renderDuty() {
   let c1val, c1small;
   if (isDuty) {
     c1val = tList.length ? esc(tList.map(e => e.memberName).join(", ")) : "없음";
-    c1small = (m + 1) + "월 당직 " + dutyMonthRows.length + "건" + (msToday.length ? " · 오늘 " + msToday.map(x => STATUS[x.type].label).join("·") : "");
+    c1small = (m + 1) + "월 당직 " + dutyMonthRows.length + "건" + (msToday.length ? " · 오늘 " + msToday.map(x => x.type === "board_meeting" ? boardRoundLabel(todayStr) : STATUS[x.type].label).join("·") : "");
   } else {
     c1val = tList.length
       ? esc(tList.slice(0, 2).map(e => e.memberName).join(", ")) + (tList.length > 2 ? " 외 " + (tList.length - 2) + "명" : "")
@@ -7091,6 +7128,7 @@ function dutyPrintData() {
       event: inM ? eventOf(ds) : null,
       names: inM ? entriesOn(ds).filter(e => e.type === "duty").map(e => e.memberName).filter(Boolean) : [],
       board: inM && msOn(ds).some(x => x.type === "board_meeting"),
+      boardLabel: (inM && msOn(ds).some(x => x.type === "board_meeting")) ? boardRoundLabel(ds) : "",
       today: ds === todayStr
     });
   }
@@ -7120,7 +7158,7 @@ function dutyPrintHtml() {
     return '<td class="' + cls + '">' +
       '<div class="psd-top"><span class="psd-num' + (c.inM ? "" : " dim") + '">' + c.day.getDate() + "</span>" +
         '<span class="psd-wd">' + DAYS[c.day.getDay()] + "</span>" +
-        (c.board ? '<span class="psd-badge">📋 등판</span>' : "") + "</div>" +
+        (c.board ? '<span class="psd-badge">📋 ' + esc(c.boardLabel || "등판") + "</span>" : "") + "</div>" +
       (c.holiday ? '<div class="psd-hol">' + esc(c.holiday) + "</div>" : "") +
       (c.event ? '<div class="psd-ev">🎈 ' + esc(c.event.title) + "</div>" : "") +
       (c.names.length ? '<div class="psd-name">' + esc(c.names.join(" · ")) + "</div>"
@@ -7247,7 +7285,7 @@ function dutyPrintCanvas() {
 
     /* 📋 등판 — 날짜·요일 바로 옆(칸 상단)에 붙여, 칸 아래쪽은 이름 자리로 비워 둡니다 */
     if (c.board) {
-      const label = "📋 등판";
+      const label = "📋 " + (c.boardLabel || "등판");
       const badgeH = Math.max(26, Math.min(33, h * 0.132));
       const fB = Math.max(17, badgeH * 0.60);
       ctx.font = font(fB, 800);
@@ -8919,9 +8957,9 @@ function openGuideSheet() {
       '<p style="font-size:12.5px;line-height:1.6;color:var(--ink3);margin:0 0 10px">[⛴️ 섬·교육] 달력 위의 <b>🌊 섬 파고 · 배편</b>을 누르면 인천 8개 섬(백령·대청·소청·연평·덕적·자월·이작·승봉) 중 <b>섬을 고르는 칩</b>과 함께 그 섬의 <b>오늘부터 16일치 날짜 리스트</b>가 나옵니다. 위쪽 <b>전체(오늘)</b> 칩을 누르면 오늘 8개 섬의 지금 파고를 한 번에 비교하고, 섬 카드를 누르면 그 섬의 16일 리스트로 바로 넘어갑니다. 1~5일은 <b>기상청 단기예보</b>로 <b>그날 최고 파고·오전/오후 파고·최대 풍속·기온·날씨·강수량·강수확률</b>을, 6~10일은 <b>기상청 중기해상예보</b>로 <b>최저~최고 파고·해상날씨·강수확률·중기기온</b>을, 11~16일은 <b>Open-Meteo</b>로 날씨·강수·풍속·기온을 보여 줍니다. 모두 <b>양호/주의/높음·결항주의</b> 배지가 붙고, 파고가 없는 날은 <b>최대 풍속·최고/최저 기온</b>이 나옵니다. 시트 맨 위 <b>여객선 예매(KSA)</b>·<b>인천항 여객선 운항정보(KOMSA)</b> 버튼과 맨 아래 <b>자료 출처(기상청·공공누리 제1유형, Open-Meteo)</b> 표기를 확인할 수 있습니다. 파고는 격자 예보값이라 참고용이고, 실제 결항은 운항정보에서 확인합니다.</p>' +
       '<p style="font-size:12.5px;line-height:1.6;color:var(--ink3);margin:0 0 10px">🏢 당직 달력은 당직 일정만, ⛴️ 섬·교육 달력은 당일 섬·1박 섬·교육 일정만 보여줍니다.</p>' +
       '<p style="font-size:12.5px;line-height:1.6;color:var(--ink3);margin:0 0 10px">관리자(또는 당직 관리 권한을 받은 팀원)는 당직 달력의 <b>👥 명단 · 🔁 재배정</b>으로 명단(가나다순)을 관리합니다. 다음 달 당직은 매월 24일 0시가 지난 뒤 앱을 열 때 자동으로 배정됩니다. 날짜 상세에서 <b>🎈 행사일</b>을 등록하면 그날 당직은 취소되고, 달력 칸 전체가 <b>연보라색</b>으로 칠해지며 등록한 행사명이 표시됩니다(공휴일의 연분홍과 구분).</p>' +
-      '<p style="font-size:12.5px;line-height:1.6;color:var(--ink3);margin:0 0 10px">당직 달력 칸은 <b>맨 위 당직자</b>, 그 아래에 <b>📋 등판(빨강) · 💬 의소기한(파랑) · 📝 조사기한(초록)</b>이 따로 표시됩니다. 등판은 2026년 12월 9일(수)부터 격주 수요일이고, 의소기한은 그 전주 목요일·조사기한은 그 하루 전으로 자동 계산됩니다. 날짜를 눌러 [📋 등판 · 의소기한 · 조사기한] 칩으로 붙이거나 뺄 수 있고(관리자·당직 관리), 이 영역은 당직자 교체와 따로 움직입니다.</p>' +
+      '<p style="font-size:12.5px;line-height:1.6;color:var(--ink3);margin:0 0 10px">당직 달력 칸은 <b>맨 위 당직자</b>, 그 아래에 <b>📋 등판(빨강) · 💬 의소기한(파랑) · 📝 조사기한(초록)</b>이 따로 표시됩니다. 등판은 2026년 12월 9일(수)부터 격주 수요일이고, 의소기한은 그 전주 목요일·조사기한은 그 하루 전으로 자동 계산됩니다. <b>2027년부터는 그 해의 몇 번째 등판인지</b>를 세어 <b>1차 등판 · 2차 등판</b>처럼 표시하며(해마다 1차로 리셋), 2026년까지는 그냥 <b>등판</b>으로 나옵니다. 날짜를 눌러 [📋 등판 · 의소기한 · 조사기한] 칩으로 붙이거나 뺄 수 있고(관리자·당직 관리), 이 영역은 당직자 교체와 따로 움직입니다.</p>' +
       '<p style="font-size:12.5px;line-height:1.6;color:var(--ink3);margin:0 0 10px">당직은 <b>한 날짜에 1명</b>입니다. 이미 당직자가 있는 날짜를 열면 [당직 등록]이 아니라 <b>당직자 변경</b> 폼이 열리고, 새 담당자를 골라 저장하면 기존 담당자는 빠지고 새 담당자 1명만 남습니다. 바꾸면 <b>변경 이력</b>(누구를 누구로 · 언제 · 누가)이 남아 날짜를 다시 열어 확인할 수 있어요.</p>' +
-      '<p style="font-size:12.5px;line-height:1.6;color:var(--ink3);margin:0 0 10px">🖋️ <b>간사 · 간사보조</b>는 팀원관리에서 회원 카드를 눌러 지명합니다(관리자만, 각 1명). 다른 분이 이미 맡고 있으면 바꿀지 먼저 물어봐요. 규칙은 하나 — 지명된 분들은 <b>📋 등판일</b>(격주 수요일 규칙과 직접 넣은 등판일)에 당직으로 배정되지 않습니다. 자동 배정·재배정에서는 등판일 당직을 다음 팀원이 맡고 지명자는 다음 당직일에 들어가며, 이미 등판일에 잡혀 있으면 달력 위에 빨간 ⚠️ 안내를 보여 주고 수동으로 넣으려 하면 한 번 확인합니다. 당직 달력의 지명자 이름에는 보라색 테두리가 붙습니다.</p>' +
+      '<p style="font-size:12.5px;line-height:1.6;color:var(--ink3);margin:0 0 10px">🖋️ <b>간사 · 간사보조</b>는 팀원관리에서 회원 카드를 눌러 지명합니다(관리자만, 각 1명). 다른 분이 이미 맡고 있으면 바꿀지 먼저 물어봐요. 규칙은 하나 — 지명된 분들은 <b>📋 등판일</b>(격주 수요일 규칙과 직접 넣은 등판일)에 당직으로 배정되지 않습니다. 자동 배정·재배정에서는 등판일 당직을 다음 팀원이 맡고 지명자는 다음 당직일에 들어가며, 이미 등판일에 잡혀 있으면 달력 위에 빨간 ⚠️ 안내를 보여 주고 수동으로 넣으려 하면 한 번 확인합니다. 달력의 당직 이름은 지명 여부와 관계없이 같은 색으로 표시됩니다.</p>' +
       '<p style="font-size:12.5px;line-height:1.6;color:var(--ink3);margin:0 0 10px">앱 권한은 <b>관리자</b>(승인·권한 부여)와 <b>당직 관리</b>(명단·재배정·행사일)로 나뉘며, 상단 오른쪽 <b>프로필 아이콘</b>을 눌러 들어간 [팀원관리]에서 탭 한 번으로 주고 뺏을 수 있습니다. 직책(팀장·주무관 등)과는 별개입니다.</p>' +
       '<p style="font-size:12.5px;line-height:1.6;color:var(--ink3);margin:0 0 10px">팀 이름은 상단 오른쪽 프로필 아이콘으로 들어간 [팀원관리] 맨 아래 <b>팀 이름</b>에서 <b>관리자만</b> 바꿀 수 있습니다. 저장하면 팀원 모두의 상단·대화방·설정에 바로 적용되고, 팀원은 현재 이름만 볼 수 있습니다.</p>' +
       '<div style="display:flex;flex-direction:column;gap:6px;margin-bottom:14px">' +
