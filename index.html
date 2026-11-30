@@ -3406,26 +3406,50 @@ function openScheduleSheet(ds, presetUid, editEntry, mode) {
       : "관리자·당직 관리 권한자만 등판·의소기한·조사기한을 바꿀 수 있어요.") + "</div>";
 
   /* ⛴️ 섬은 2인 1조로 함께 가는 일이라, 새 일정을 등록할 때는 담당자를 여러 명 골라
-     같은 날짜·같은 섬으로 한 번에 저장합니다. (수정 시트는 기존처럼 1건씩) */
-  const teamMulti = !isDuty && !editing;
-  const teamPoolNow = () => canAssign
-    ? rosterAll().filter(m => !(m.custom && customNameIsMember(m.name)))
-    : [{ uid: myUid(), name: (S.user && S.user.name) || "나", position: "", custom: false }];
+     같은 날짜·같은 섬으로 한 번에 저장합니다.
+     👥 수정할 때도 2인 1조는 함께 — 같은 종류·같은 기간·같은 섬(islandTripKey)으로 묶여 있는
+     동행자 일정(groupEntries)을 찾아 칩에 모두 선택된 채로 열고, 저장하면 선택한 팀원 일정이
+     한 번에 바뀝니다. (권한이 없는 팀원은 예전처럼 본인 1건만 수정) */
+  const editIsland = !!editing && (editing.type === "day_island" || editing.type === "overnight_island");
+  const editTeam = !isDuty && editIsland && canAssign;
+  const groupEntries = editTeam
+    ? (S.duty || []).filter(e => e && e.id !== editing.id
+        && (e.type === "day_island" || e.type === "overnight_island")
+        && islandTripKey(e) === islandTripKey(editing))
+    : [];
+  const teamMulti = !isDuty && (!editing || editTeam);
+  const teamPoolNow = () => {
+    const base = canAssign
+      ? rosterAll().filter(m => !(m.custom && customNameIsMember(m.name)))
+      : [{ uid: myUid(), name: (S.user && S.user.name) || "나", position: "", custom: false }];
+    /* 함께 수정 — 이미 묶여 있는 동행자가 명단 밖(제외·직접입력)이어도 칩에서 빠지지 않게 */
+    if (!editTeam) return base;
+    const extra = [editing].concat(groupEntries).filter(e => e && e.memberId)
+      .filter(e => !base.some(m => m.uid === e.memberId))
+      .map(e => rosterMember(e.memberId) || { uid: e.memberId, name: e.memberName || "팀원", position: "", custom: true });
+    return base.concat(extra);
+  };
   const teamDefaultSel = (() => {
     if (!teamMulti) return [];
+    if (editTeam) {
+      const sel = [editing].concat(groupEntries).map(e => e && e.memberId).filter(Boolean);
+      return sel.filter((id, i) => sel.indexOf(id) === i);
+    }
     const list = teamPoolNow();
     const hit = list.filter(m => m.uid === target)[0] || list[0];
     return hit ? [hit.uid] : [];
   })();
   const teamFieldHtml = !teamMulti ? "" :
     '<div class="field" id="teamField">' +
-      '<div class="tpick-head"><b>담당자 <span class="opt">여러 명 선택</span></b><span class="tpick-count" id="teamCount">0명 선택</span></div>' +
-      '<div class="chips wrap tpick" id="teamChips"></div>' +
+      '<div class="tpick-head"><b>담당자 <span class="opt">' + (editTeam ? "함께 수정" : "여러 명 선택") + '</span></b><span class="tpick-count" id="teamCount">0명 선택</span></div>' +
+      '<div class="chips wrap tpick" id="schTeamChips"></div>' +
       '<div class="radd" id="teamAddRow" style="display:none">' +
         '<input type="text" id="teamAddName" maxlength="12" placeholder="이름 (예: 김의진)" autocomplete="off" enterkeyhint="done">' +
         '<button type="button" id="teamAddOk">추가</button></div>' +
       '<div class="hint" id="teamHint">' + (canAssign
-        ? "섬은 보통 <b>2인 1조</b> — 두 명을 눌러 한 번에 등록해요."
+        ? (editTeam
+          ? "같은 일정으로 묶인 팀원이 모두 선택되어 있어요. <b>선택을 풀면 그 팀원의 일정은 지워지고</b>, 새로 누르면 함께 바뀝니다."
+          : "섬은 보통 <b>2인 1조</b> — 두 명을 눌러 한 번에 등록해요.")
         : "본인 일정만 등록할 수 있어요. 다른 팀원 지정은 관리자만 가능합니다.") + "</div>" +
     "</div>";
 
@@ -3435,7 +3459,7 @@ function openScheduleSheet(ds, presetUid, editEntry, mode) {
       : '<div class="hr"></div>' +
         '<div class="sec-title" style="margin-top:0">' + (isDuty
           ? (editing ? "당직자 변경" : (replacing ? "당직자 변경" : "당직 등록"))
-          : (editing ? "일정 수정" : "일정 등록")) + "</div>" +
+          : (editing ? (editTeam && groupEntries.length ? "일정 함께 수정" : "일정 수정") : "일정 등록")) + "</div>" +
         (isDuty && baseEntry
           ? '<div class="duty-swap"><span class="em">🔁</span><div><b>' + esc(prevName) + ' <i>→</i> 새 담당자</b>' +
             '<p>저장하면 ' + esc(prevName) + ' 님은 이 날 당직에서 빠지고 <b>새 담당자 1명만</b> 달력에 표시됩니다. 변경 이력은 그대로 남아요.</p></div></div>'
@@ -3476,6 +3500,7 @@ function openScheduleSheet(ds, presetUid, editEntry, mode) {
     title: (Number(ds.slice(5, 7))) + "월 " + (Number(ds.slice(8, 10))) + "일 (" + DAYS[new Date(ds + "T00:00:00").getDay()] + ") " + (isDuty ? "당직" : "섬·교육"),
     body:
       (editing ? '<div class="notice-bar" style="margin-bottom:12px">✏️ 기존 일정을 수정하고 있어요.</div>' : "") +
+      (editTeam && groupEntries.length ? '<div class="notice-bar" id="teamEditNotice" style="margin-bottom:12px;background:#eef8fb;border-color:#cbe8f1;color:#0b6d8f">👥 <b>2인 1조 함께 수정</b> (선택한 팀원 일정이 한 번에 바뀌어요)</div>' : "") +
       '<div class="sec-title" style="margin-top:0">이 날의 ' + (isDuty ? "당직" : "섬·교육 일정") + " " + dutyItems.length + "건</div>" +
       desClashHtml +
       '<div id="dayList">' + listHtml + "</div>" +
@@ -3580,7 +3605,7 @@ function openScheduleSheet(ds, presetUid, editEntry, mode) {
         paintTitle();                            /* 수정 시트: 누른 날이 아니라 일정의 시작일을 보여 줍니다 */
       }
       /* ⛴️ 섬 담당자 복수 선택 — 칩 토글 · 선택 인원 표시 · 직접입력 추가 */
-      const teamBox = $("#teamChips", root);
+      const teamBox = $("#schTeamChips", root);
       const teamCount = $("#teamCount", root);
       const teamField = $("#teamField", root);
       const memberField = $("#memberField", root);
@@ -3603,7 +3628,9 @@ function openScheduleSheet(ds, presetUid, editEntry, mode) {
           teamCount.textContent = n ? n + "명 선택됨" + (n === 2 ? " · 2인 1조" : (n > 2 ? " · " + n + "명 함께" : "")) : "0명 선택";
           teamCount.classList.toggle("ok", n >= 2);
         }
-        if (teamSaveBtn) teamSaveBtn.textContent = (isIslandPick() && n >= 2) ? n + "명 일정 등록" : "일정 등록";
+        if (teamSaveBtn) teamSaveBtn.textContent = (editing && teamMulti)
+          ? (isIslandPick() && n >= 2 ? n + "명 함께 수정" : "수정 저장")
+          : ((isIslandPick() && n >= 2) ? n + "명 일정 등록" : "일정 등록");
         $$("[data-team]", teamBox).forEach(b => b.addEventListener("click", () => {
           const id = b.dataset.team;
           if (teamSel.has(id)) teamSel.delete(id); else teamSel.add(id);
@@ -3901,6 +3928,42 @@ function openScheduleSheet(ds, presetUid, editEntry, mode) {
           }).filter(p => p.name);
           if (!people.length) return toast("담당자를 한 명 이상 골라주세요");
           saveBtn.disabled = true;
+          /* 👥 함께 수정 — 기존 동행자 일정은 새 값으로 고치고, 새로 고른 팀원은 새로 만들며,
+             선택을 푼 팀원의 일정은 지웁니다. */
+          if (editing) {
+            const oldList = [editing].concat(groupEntries).filter(Boolean);
+            const keep = {};
+            people.forEach(p => { keep[p.id] = true; });
+            const done = [], failed = [], added = [], removed = [];
+            for (const p of people) {
+              const prev = oldList.filter(x => x.memberId === p.id)[0] || null;
+              try {
+                await dbSaveEntry({ startDate: start, endDate: end, type: picked, memberId: p.id, memberName: p.name, memo: memo }, prev ? prev.id : null, prev);
+                done.push(p.name);
+                if (!prev) added.push(p.name);
+              } catch (err) { failed.push(p.name); }
+            }
+            for (const old of oldList) {
+              if (keep[old.memberId]) continue;
+              try { await dbDeleteEntry(old.id); removed.push(old.memberName || "팀원"); }
+              catch (err) { failed.push(old.memberName || "팀원"); }
+            }
+            closeSheet();
+            if (S.tab === "duty") renderDuty();
+            if (!done.length) {
+              saveBtn.disabled = false;
+              return toast("저장하지 못했어요 — " + failed.join(" · "));
+            }
+            const bits = [];
+            if (added.length) bits.push(added.join("·") + " 님 추가");
+            if (removed.length) bits.push(removed.join("·") + " 님 빼기");
+            toast((done.length > 1
+              ? done.join("·") + " · " + STATUS[picked].label + " 일정을 한 번에 함께 수정했어요"
+              : done[0] + " · " + STATUS[picked].label + " 일정을 수정했어요")
+              + (bits.length ? " (" + bits.join(" · ") + ")" : "")
+              + (failed.length ? " · " + failed.join("·") + " 님은 실패" : ""));
+            return;
+          }
           const done = [], failed = [];
           for (const p of people) {
             try {
