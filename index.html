@@ -5690,8 +5690,8 @@ let seaBusy = false;
 let seaError = "";
 let seaAutoRetried = false;   /* 실패 뒤 저절로 한 번만 다시 시도했는지 */
 let seaToken = 0;             /* 불러오기 번호 — 늦게 끝난 옛 호출을 구분 */
-let seaSel = 0;                        /* 0..7 선택한 섬, -1 = 전체(오늘) */
 const SEA_ALL = -1;
+let seaSel = SEA_ALL;                  /* 0..7 선택한 섬, -1 = 전체(오늘) — 기본 진입은 전체(오늘) */
 
 /* =====================================================================
    ⛴️ 오늘 실제 여객선 운항 — 한국해양교통안전공단(KOMSA) · 공공데이터포털
@@ -6821,7 +6821,7 @@ function onSheetDragEnd() {
 
 function openSeaSheet() {
   seaError = "";
-  seaSel = 0;                          /* 기본 진입 = 백령도 16일 리스트 */
+  seaSel = SEA_ALL;                    /* 기본 진입 = 전체(오늘) 8개 섬 비교 */
   openSheet({
     title: "🌊 섬 파고 · 배편",
     body: '<div id="seaWrap">' + seaBodyHtml() + "</div>",
