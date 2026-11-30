@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#eef1f7">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="우리팀 허브">
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
@@ -376,6 +377,12 @@ input,textarea,select{outline:none}
 .note .meta .dot{width:2px;height:2px;border-radius:50%;background:#ccd3e0}
 .note .meta .right{margin-left:auto;display:flex;gap:9px;align-items:center}
 .dotread{width:6px;height:6px;border-radius:50%;background:var(--brand);display:inline-block;margin-right:3px}
+/* 🖼️ 목록 카드 사진 미리보기 — 상세를 열지 않아도 사진이 보이게, 최대 3장 56px 정사각 썸네일 */
+.note .note-thumbs{display:flex;flex-wrap:nowrap;gap:6px;margin:0 0 10px;max-width:100%;overflow:hidden}
+.note .note-thumbs img{
+  display:block;flex:0 0 auto;width:56px;height:56px;border-radius:10px;
+  object-fit:cover;object-position:top center;border:1px solid var(--line);background:#eef1f7;
+}
 
 /* notice detail */
 .article{padding:4px 2px 0}
@@ -4347,15 +4354,18 @@ function noteCard(a) {
   const read = isRead(a.id);
   const q = String(S.noticeQuery || "").trim();
   const body = String(a.body || "").replace(/\n+/g, " ");
+  const imgs = noticeImagesOf(a);   /* 🖼️ 목록 썸네일 미리보기 */
   return '<article class="note ' + (a.is_pinned ? "pinned " : "") + (a.is_important ? "important" : "") + '" data-note="' + a.id + '">' +
     '<div class="top">' +
       (a.is_pinned ? '<span class="tag pin">📌 상단 고정</span>' : "") +
       (a.is_important ? '<span class="tag imp">필독</span>' : "") +
       (!read && !a.is_pinned ? '<span class="tag new">NEW</span>' : "") +
-      (noticeImagesOf(a).length ? '<span class="tag gray">🖼️ ' + noticeImagesOf(a).length + "</span>" : "") +
+      (imgs.length ? '<span class="tag gray">🖼️ ' + imgs.length + "</span>" : "") +
     "</div>" +
     "<h3>" + hlQ(a.title, q) + "</h3>" +
     '<p class="prev">' + hlQ(body, q) + "</p>" +
+    (imgs.length ? '<div class="note-thumbs">' + imgs.map((src, i) =>
+      '<img src="' + src + '" alt="공지 사진 ' + (i + 1) + '" loading="lazy" decoding="async">').join("") + "</div>" : "") +
     pollMiniHtml(a) +
     '<div class="meta">' + avatarHtml(a.author_name, "xs", a.author_id) + '<span>' + hlQ(a.author_name, q) + '</span><i class="dot"></i><span>' + fmtRel(a.createdAt) + "</span>" +
       '<span class="right">' + (read ? "" : '<span class="dotread"></span>') +
