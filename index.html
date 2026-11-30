@@ -500,6 +500,9 @@ input,textarea,select{outline:none}
 .sum.mine{background:linear-gradient(140deg,#2f6bf6,#5a53ec);color:#fff;border:0}
 .sum.mine .lb{color:rgba(255,255,255,.82)}
 .sum.mine .val small{color:rgba(255,255,255,.8)}
+/* 🙋 내 다음 당직·일정이 2건 이상일 때 — 날짜를 한 줄에 하나씩 쌓아 390px 화면·글씨 4단계에서도 잘리지 않게 */
+.sum .val .mvals{display:flex;flex-direction:column;gap:1px}
+.sum .val .mv{display:block;white-space:nowrap}
 .duty-item{
   display:flex;gap:10px;align-items:center;padding:11px 12px;border-radius:13px;background:#f8f9fd;
   border:1px solid var(--line);margin-bottom:7px;
@@ -7191,13 +7194,28 @@ function renderDuty() {
 
   const myRows = calAll().filter(e => e.memberId === myUid() && entryEnd(e) >= todayStr)
     .sort((a, b) => entryStart(a) < entryStart(b) ? -1 : 1);
-  const mineNext = myRows[0];
-  const myVal = mineNext
-    ? (entryStart(mineNext) === todayStr ? "오늘" : shortDate(entryStart(mineNext)).replace("/", "월 ") + "일")
-    : "예정 없음";
-  const mySub = mineNext
-    ? (STATUS[mineNext.type] || STATUS.duty).label + (mineNext.memo ? " · " + mineNext.memo : "")
-    : (isDuty ? "당직 일정을 등록해 보세요" : "섬·교육 일정을 등록해 보세요");
+  /* 같은 날짜가 두 번 잡혀 있어도(중복 등록·의소기한 겹침) 날짜 기준으로 한 번만 셉니다 */
+  const myNext = [];
+  const mySeen = {};
+  myRows.forEach(e => {
+    const ds = entryStart(e);
+    if (ds && !mySeen[ds]) { mySeen[ds] = 1; myNext.push(e); }
+  });
+  const mineNext = myNext[0];
+  const dateLabelOf = e => entryStart(e) === todayStr ? "오늘" : shortDate(entryStart(e)).replace("/", "월 ") + "일";
+  let myVal, mySub;
+  if (!mineNext) {
+    myVal = "예정 없음";
+    mySub = isDuty ? "당직 일정을 등록해 보세요" : "섬·교육 일정을 등록해 보세요";
+  } else if (myNext.length === 1) {
+    myVal = dateLabelOf(mineNext);
+    mySub = (STATUS[mineNext.type] || STATUS.duty).label + (mineNext.memo ? " · " + mineNext.memo : "");
+  } else {
+    /* 2건 이상 — 첫 1건만 보여 주지 않고 남은 일정을 모두 보여 줍니다.
+       날짜마다 한 줄로 쌓아 390px 모바일·글씨 4단계(가+++)에서도 잘리거나 넘치지 않게 합니다. */
+    myVal = '<span class="mvals">' + myNext.map(e => '<span class="mv">' + esc(dateLabelOf(e)) + "</span>").join("") + "</span>";
+    mySub = (isDuty ? "당직 " : "일정 ") + myNext.length + "건";
+  }
 
   const legendKeys = isDuty ? ["duty", "board_meeting", "opinion_due", "survey_due"] : ["day_island", "overnight_island", "edu"];
 
