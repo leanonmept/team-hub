@@ -1662,7 +1662,19 @@ function fmtRel(ms) {
 }
 const DAYS = ["일", "월", "화", "수", "목", "금", "토"];
 /* 직책 — 앱 권한(role·canManageDuty)과는 별개의 표시용 값 */
-const POSITIONS = ["주임", "대리", "과장", "팀장", "센터장", "부장"];
+const POSITIONS = ["주임", "대리", "과장", "팀장", "센터장", "부장", "통합돌봄", "인턴"];
+/* 🚫 당직 열외 직책 — 센터장·통합돌봄·인턴은 당직 순번에서 자동으로 빠집니다.
+   (직책은 회원관리에서 바꾸고, 개인별 열외는 당직 명단·회원관리에서 설정합니다) */
+const DUTY_EXEMPT_POSITIONS = ["센터장", "통합돌봄", "인턴"];
+function isDutyExemptPosition(pos) {
+  return DUTY_EXEMPT_POSITIONS.indexOf(String(pos == null ? "" : pos).trim()) >= 0;
+}
+/* 이 사람이 당직 순번에서 빠지는가 — 직책 열외이거나 개인별 제외 목록에 있으면 참 */
+function isDutyExcluded(m) {
+  if (!m) return false;
+  if (isDutyExemptPosition(m.position)) return true;
+  return excludedList().indexOf(m.uid) >= 0;
+}
 /* 직책 선택지 — 저장된 값이 목록에 없으면(예전에 넣은 다른 직책) 그 값도 함께 보여 줍니다 */
 function posOptions(cur) {
   const list = (cur && POSITIONS.indexOf(cur) < 0) ? [cur].concat(POSITIONS) : POSITIONS.slice();
@@ -2576,7 +2588,8 @@ function rosterMembers() {
   const ex = excludedList();
   /* 🔗 같은 이름으로 가입·승인된 회원이 있으면 직접입력 이름은 순번에서 빼 중복을 막습니다
      (앱이 자동으로 정리하기 전·권한이 없는 기기에서도 두 번 세지 않도록) */
-  return rosterAll().filter(m => ex.indexOf(m.uid) < 0 && !(m.custom && customNameIsMember(m.name)));
+  /* 🚫 센터장·통합돌봄·인턴 직책은 개인별 제외 설정과 상관없이 순번에서 자동으로 빠집니다 */
+  return rosterAll().filter(m => ex.indexOf(m.uid) < 0 && !isDutyExemptPosition(m.position) && !(m.custom && customNameIsMember(m.name)));
 }
 
 /* 배정 계획 -------------------------------------------------------------- */
@@ -2747,11 +2760,15 @@ function openRosterSheet(editId) {
   const active = rosterMembers();
   const order = {};
   active.forEach((m, i) => { order[m.uid] = i + 1; });
+  let exCount = 0, posExCount = 0;
   const rows = all.map(m => {
-    const off = ex.indexOf(m.uid) >= 0;
+    const manualOff = ex.indexOf(m.uid) >= 0;
+    const posOff = isDutyExemptPosition(m.position);
+    const off = manualOff || posOff;
+    if (off) { exCount++; if (posOff) posExCount++; }
     const no = off ? "–" : String(order[m.uid] || "");
     const ex1 = execNameOf(m.uid);
-    const meta = (m.custom ? (customNameIsMember(m.name) ? "가입 회원과 같은 이름 · 순번 제외" : "직접 추가") : (m.position || "-")) + (off ? " · 명단 제외" : "");
+    const meta = (m.custom ? (customNameIsMember(m.name) ? "가입 회원과 같은 이름 · 순번 제외" : "직접 추가") : (m.position || "-")) + (posOff ? " · 당직 열외(직책)" : (manualOff ? " · 명단 제외" : ""));
     if (admin && editId && editId === m.uid) {
       return '<div class="rrow editing">' +
         '<span class="no">✏️</span>' +
@@ -2767,7 +2784,8 @@ function openRosterSheet(editId) {
       (admin ? '<div class="racts">' +
         (m.custom ? '<button class="ico" data-ren="' + m.uid + '" aria-label="이름 수정">' + ICON.pencil + "</button>" +
                     '<button class="ico danger" data-rm="' + m.uid + '" data-nm="' + esc(m.name) + '" aria-label="명단에서 삭제">' + ICON.trash + "</button>" : "") +
-        '<button class="tog' + (off ? " on" : "") + '" data-ex="' + m.uid + '" data-off="' + (off ? "0" : "1") + '">' + (off ? "포함" : "제외") + "</button>" +
+        (posOff ? '<span class="pill" style="background:#f3f4f6;color:#4b5563" title="' + esc(m.position) + ' 직책은 당직 순번에서 자동으로 빠져요">직책 열외</span>'
+                : '<button class="tog' + (manualOff ? " on" : "") + '" data-ex="' + m.uid + '" data-off="' + (manualOff ? "0" : "1") + '">' + (manualOff ? "포함" : "제외") + "</button>") +
         "</div>" : "") +
     "</div>";
   }).join("");
@@ -2782,8 +2800,9 @@ function openRosterSheet(editId) {
     title: "당직 명단",
     body:
       '<div class="notice-bar">승인된 팀원과 직접 추가한 이름이 <b>가나다순</b>으로 순번이 정해집니다. [제외]를 누르면 순번에서 빠지고, 직접 추가한 이름은 수정·삭제할 수 있어요.</div>' +
+      (posExCount ? '<div class="notice-bar" style="background:#f3f4f6;border-color:#e5e7eb;color:#4b5563">🚫 <b>' + DUTY_EXEMPT_POSITIONS.join("·") + '</b> 직책은 당직 순번에서 자동으로 빠져요. 직책은 <b>회원관리</b>에서 바꿀 수 있어요.</div>' : "") +
       (designatedMembers().length ? '<div class="notice-bar" style="background:#f7f2ff;border-color:#e4d3fb;color:#5b21b6">🖋️ ' + esc(designatedLabel()) + ' — 지명된 분들은 등판일(📋 등판)에 당직이 배정되지 않아요.</div>' : "") +
-      '<div class="sec-title" style="margin-top:0">🏢 명단 ' + active.length + "명" + (ex.length ? " · 제외 " + ex.length + "명" : "") + "</div>" +
+      '<div class="sec-title" style="margin-top:0">🏢 명단 ' + active.length + "명" + (exCount ? " · 제외 " + exCount + "명" + (posExCount ? " (직책 " + posExCount + ")" : "") : "") + "</div>" +
       (rows || '<div class="empty"><span>👥</span>승인된 팀원이 없습니다.</div>') + addHtml +
       '<div class="notice-bar" style="margin-top:12px;background:#f2f5fb;border-color:#e3e9f4;color:var(--ink2)">명단을 바꾼 뒤에는 달력의 <b>재배정</b>으로 원하는 날짜부터 순번을 다시 돌려 주세요.</div>',
     onMount: root => {
@@ -6543,7 +6562,7 @@ function renderDuty() {
   const boardDays = (isDuty && desList.length) ? designatedOnBoardDays(from, to) : [];
   if (isDuty && canManageDuty()) {
     const info = nextMonthInfo();
-    const exN = excludedList().length;
+    const exN = rosterAll().filter(m => isDutyExcluded(m)).length;
     opsHtml =
       '<div class="ops">' +
         '<div class="ops-hd"><b>🏢 당직 운영</b><span class="ops-badge">매월 24일 자동 배정</span></div>' +
@@ -7810,6 +7829,7 @@ function renderTeam() {
         '<div class="mi"><b>' + esc(m.name) +
           ' <span class="pill ' + (m.role === "admin" ? "admin" : "approved") + '">' + (m.role === "admin" ? "관리자" : "팀원") + "</span>" +
           (m.role !== "admin" && m.canManageDuty ? ' <span class="pill" style="background:#fff3dd;color:#96590a">당직 관리</span>' : "") +
+          (isDutyExcluded(m) ? ' <span class="pill" style="background:#f3f4f6;color:#4b5563">당직 열외</span>' : "") +
           (normExecRole(m.execRole) ? " " + execBadge(m) : "") +
         "</b><p>" + esc(m.position || "") + (m.empId ? " · 사번 " + esc(m.empId) : "") + "</p></div>" +
         '<span style="color:#c8cfdc">' + '<svg width="7" height="12" viewBox="0 0 8 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m1 1 6 6-6 6"/></svg>' + "</span>" +
@@ -7962,6 +7982,22 @@ function openMemberSheet(id) {
     '<div class="hint" style="margin:8px 2px 0">간사·간사보조는 각 1명입니다.' +
       (seatMsg ? " 지금 " + esc(seatMsg) + "이에요. 다른 분을 고르면 바꿀지 먼저 물어봐요." : "") +
       " 지명된 분들은 등판날(📋 등판)에 당직이 배정되지 않아요. 그날은 다음 팀원이 맡고, 지명자는 다음 당직일에 들어갑니다.</div>";
+  /* 🚫 당직 배정 설정 — 센터장·통합돌봄·인턴은 직책으로 이미 열외라서 안내만 보이고,
+     그 외 직책은 당직 관리 권한자(본인 포함)가 개인별로 빼기·다시 포함을 토글합니다. */
+  const manualOff = excludedList().indexOf(m.uid) >= 0;
+  const posOff = isDutyExemptPosition(m.position);
+  const dutyBlock = posOff
+    ? '<div class="hr"></div>' +
+      '<div class="sec-title" style="margin-top:0">🚫 당직 배정 설정</div>' +
+      '<div class="notice-bar" style="background:#f3f4f6;border-color:#e5e7eb;color:#4b5563"><b>🚫 당직 열외 (직책: ' + esc(m.position) + ')</b><br>' + esc(DUTY_EXEMPT_POSITIONS.join("·")) + " 직책은 당직 순번에서 자동으로 빠져요.</div>"
+    : (canManageDuty()
+        ? '<div class="hr"></div>' +
+          '<div class="sec-title" style="margin-top:0">당직 배정 설정</div>' +
+          '<button class="btn ghost sm" id="mDutyEx" style="width:100%">' + (manualOff ? "✅ 당직 순번에 다시 포함하기" : "🚫 당직 열외로 설정하기") + "</button>" +
+          '<div class="hint" style="margin:8px 2px 0">' + (manualOff
+            ? "지금은 당직 순번에서 빠져 있어요. 다시 포함하면 다음 배정부터 순번에 들어가요."
+            : "이 사람만 당직 순번에서 빼 둡니다(개인별 열외). 나중에 다시 포함할 수 있어요.") + "</div>"
+        : "");
   openSheet({
     title: m.name,
     body:
@@ -7972,6 +8008,7 @@ function openMemberSheet(id) {
         '<div style="margin-top:8px;display:flex;gap:6px;justify-content:center;flex-wrap:wrap">' +
           pill(mAdm ? "👑 관리자" : "팀원", mAdm ? "#e8eafc" : "#e8f8f1", mAdm ? "#2f3391" : "#0d7a55") +
           (mDuty ? pill("🏢 당직 관리", "#fff3dd", "#96590a") : "") +
+          (isDutyExcluded(m) ? pill("🚫 당직 열외", "#f3f4f6", "#4b5563") : "") +
           execBadge(m) +
         "</div>" +
       "</div>" +
@@ -7989,6 +8026,7 @@ function openMemberSheet(id) {
             '<div class="hint" style="margin:9px 2px 0">관리자: 팀원 승인·관리자 지정 등 모든 권한 · 당직 관리: 명단·재배정·행사일·자동 배정</div>'
           : '<div class="hint" style="margin:-4px 2px 0">관리자는 본인 직책도 여기에서 바로 바꿀 수 있어요.</div>')
         : "") +
+      dutyBlock +
       execBlock
   });
   $$("#mExecPick [data-exec]").forEach(b => b.addEventListener("click", async () => {
@@ -8030,9 +8068,23 @@ function openMemberSheet(id) {
       m.position = v;
       const cur = $("#mPosCur"); if (cur) cur.textContent = v;
       const h = $("#mPosHint"); if (h) h.textContent = "직책(" + v + ")과 앱 권한은 별개입니다.";
-      toast(m.uid === myUid() ? "내 직책을 " + v + "(으)로 바꿨습니다" : m.name + " 님 직책을 " + v + "(으)로 바꿨습니다");
+      /* 직책이 바뀌면 당직 열외 여부도 달라질 수 있어 시트를 다시 그립니다 */
+      closeSheet();
+      openMemberSheet(m.uid);
+      toast((m.uid === myUid() ? "내 직책을 " : m.name + " 님 직책을 ") + v + "(으)로 바꿨습니다" + (isDutyExemptPosition(v) ? " (당직 열외)" : ""));
     }
     catch (e) { toast(fbErrMsg(e)); }
+  });
+  const mex = $("#mDutyEx");
+  if (mex) mex.addEventListener("click", async () => {
+    const next = !manualOff;
+    mex.disabled = true;
+    try {
+      await dbSetExcluded(m.uid, next);
+      closeSheet();
+      openMemberSheet(m.uid);
+      toast(next ? m.name + " 님을 당직 열외로 설정했어요" : m.name + " 님을 당직 순번에 다시 포함했어요");
+    } catch (e) { mex.disabled = false; toast(fbErrMsg(e)); }
   });
   const db = $("#mDel");
   if (db) db.addEventListener("click", async () => {
