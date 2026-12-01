@@ -625,6 +625,36 @@ mark.hl{background:#fff0ae;color:inherit;border-radius:3px;padding:0 1px;font-we
 .foldtools .hint{font-size:calc(10.5px * var(--fs,1));color:var(--ink3)}
 .chips.wrap{flex-wrap:wrap;overflow:visible}
 
+/* ============ 📁 사진 앨범 — 다단계 하위 앨범 (브레드크럼 · 하위 앨범 · 두 버튼) ============ */
+.crumb{display:flex;align-items:center;flex-wrap:wrap;gap:4px 3px;margin:0 0 10px;min-width:0}
+.crumb button,.crumb b{
+  display:block;min-width:0;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  font-size:calc(11.5px * var(--fs,1));font-weight:800;letter-spacing:-.02em;padding:5px 8px;border-radius:9px;
+  border:1px solid #e7edf8;background:#fff;color:var(--brand-d);
+}
+.crumb .bc-home{color:var(--ink2)}
+.crumb b.bc-cur{color:var(--ink);background:#f3f6fc;border-color:#e2e9f6}
+.crumb .bc-sep{flex:0 0 auto;color:#b3bfd4;font-size:calc(10.5px * var(--fs,1));font-weight:800}
+.pfbar{display:flex;gap:8px;margin:0 0 10px}
+.pfbar>button{
+  flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap;
+  padding:11px 7px;border-radius:13px;font-size:calc(12.5px * var(--fs,1));font-weight:800;letter-spacing:-.03em;
+}
+.pfbar>button svg{flex:0 0 auto}
+.pfbar .pfnew{background:#eef4ff;color:var(--brand-d);border:1px dashed #b9cbff}
+.pfbar .pfup{background:var(--brand);color:#fff;box-shadow:0 8px 18px -12px rgba(47,107,246,.95)}
+.pfbar>button:active{transform:scale(.99)}
+.pfsec{display:flex;align-items:center;gap:6px;margin:16px 2px 9px}
+.pfsec b{font-size:calc(12px * var(--fs,1));font-weight:800;color:var(--ink);letter-spacing:-.02em}
+.pfsec span{font-size:calc(10px * var(--fs,1));font-weight:800;color:var(--ink3);background:#f2f4f9;border:1px solid #e6eaf3;border-radius:20px;padding:2px 8px;line-height:1.5}
+.pfnote{font-size:calc(11px * var(--fs,1));color:var(--ink3);margin:12px 3px 0;line-height:1.6}
+.albcell .cov .fsub{
+  position:absolute;left:7px;top:7px;display:flex;align-items:center;gap:2px;line-height:1;
+  font-style:normal;font-size:calc(9.8px * var(--fs,1));font-weight:800;color:#fff;letter-spacing:-.01em;
+  background:rgba(12,16,26,.46);backdrop-filter:blur(3px);padding:3px 6px;border-radius:20px;
+}
+.chips.wrap .chip{max-width:100%;min-width:0;overflow:hidden;text-overflow:ellipsis}
+
 /* ============ ⛴️ 섬 2인 1조 — 담당자 여러 명 선택 ============ */
 .tpick-head{display:flex;align-items:center;gap:7px;margin:0 3px 7px}
 .tpick-head b{font-size:calc(12px * var(--fs,1));font-weight:700;color:var(--ink2);letter-spacing:-.01em}
@@ -7747,46 +7777,105 @@ function monthList(rows, isDuty, events) {
    ===================================================================== */
 /* 📸 사진 앨범 — 사용자가 직접 만든 앨범(갤러리 스타일 2열 커버 그리드)으로 사진을 정리합니다.
    · 사진 문서의 folder 필드(앨범 이름) 하나로 전 팀원에게 공유됩니다. (보안 규칙 변경·재게시 불필요)
+   · 앨범 안에 하위 앨범을 계속 만들 수 있습니다 — 경로 구분자 '/' 를 folder 값에 그대로 씁니다.
+     예: '백령도' → '백령도/2026-12 출장' → '백령도/2026-12 출장/저녁'
+     예전 한 단계 앨범과 미정리 사진(folder 없음)은 그대로 최상위 앨범·미정리로 보입니다.
    · 관리자·당직 관리 권한자가 만든 앨범은 duty_roster_config/config.photoFolders 에 들어가
      사진이 한 장도 없어도 승인된 팀원 모두에게 바로 보입니다.
    · 일반 팀원이 만든 앨범은 이 기기에 먼저 남고, 그 앨범으로 사진을 올리면 folder 필드로 공유됩니다.
-   · 화면: 앨범 목록(전체 사진 · 앨범들 · 미정리 카드) ↔ 앨범 안(3열 사진 그리드).
-   · 앨범이 없던 예전 사진(folder 없는 사진)은 '전체 사진'과 '미정리'에 그대로 보입니다. */
+   · 화면: 앨범 목록(전체 사진 · 앨범들 · 미정리) ↔ 앨범 안(브레드크럼 · 하위 앨범 · 사진 그리드). */
 const PF_LOCAL_KEY = "teamhub.photoFolders.v1";
 const PF_MAX = 40;
-function pfClean(n) { return String(n == null ? "" : n).replace(/\s+/g, " ").trim().slice(0, 24); }
-function photoFolderOf(p) { return String((p && p.folder) || "").trim(); }
+const PF_SEP = "/";            /* 앨범 경로 구분자 — folder 값 안에서만 쓰는 문자 */
+const PF_DEPTH = 5;             /* 앨범 안에 앨범 — 최대 5단계 */
+const PF_SEG_MAX = 24;          /* 한 칸(이름) 최대 길이 */
+/* 한 칸(이름) 정리 — 이름 안에 경로 구분자 '/' 는 들어가지 못하게 '_' 로 바꿉니다 */
+function pfClean(n) {
+  return String(n == null ? "" : n).replace(/[\/\\]+/g, "_").replace(/\s+/g, " ").trim().slice(0, PF_SEG_MAX);
+}
+/* 앨범 경로 정리 — '백령도/2026-12 출장' 처럼 '/' 로 이어진 다단계 경로를 칸별로 다듬습니다 */
+function pfPath(p) {
+  const segs = String(p == null ? "" : p).split(PF_SEP).map(pfClean).filter(Boolean);
+  return segs.slice(0, PF_DEPTH).join(PF_SEP);
+}
+function pfSegs(p) { const f = pfPath(p); return f ? f.split(PF_SEP) : []; }
+function pfParent(p) { const s = pfSegs(p); s.pop(); return s.join(PF_SEP); }
+function pfLabel(p) { const s = pfSegs(p); return s.length ? s[s.length - 1] : ""; }
+/* root 자신 또는 그 하위 경로인가 */
+function pfUnder(path, root) {
+  const p = pfPath(path), r = pfPath(root);
+  if (!r) return false;
+  return p === r || p.indexOf(r + PF_SEP) === 0;
+}
+/* 화면에 보여 주는 계층 표기 — '백령도 › 2026-12 출장' */
+function pfShow(path) { return pfSegs(path).join(" › "); }
+function photoFolderOf(p) { return pfPath((p && p.folder) || ""); }
 /* 팀 공유 앨범 목록 — duty_roster_config/config.photoFolders (필드명은 보안 규칙 호환을 위해 그대로) */
 function pfCfg() {
   const a = S.roster && S.roster.photoFolders;
-  return Array.isArray(a) ? a.filter(f => f && pfClean(f.name)) : [];
+  return Array.isArray(a) ? a.filter(f => f && pfPath(f.name)) : [];
 }
 /* 이 기기에서만 만든 앨범 목록(일반 팀원이 만든 앨범) — localStorage */
 function pfLocal() {
   try {
     const a = JSON.parse(localStorage.getItem(PF_LOCAL_KEY) || "[]");
-    return Array.isArray(a) ? a.filter(f => f && pfClean(f.name)) : [];
+    return Array.isArray(a) ? a.filter(f => f && pfPath(f.name)) : [];
   } catch (e) { return []; }
 }
 function pfSetLocal(arr) {
   try { localStorage.setItem(PF_LOCAL_KEY, JSON.stringify(arr)); } catch (e) {}
 }
-/* 지금 보이는 앨범 = 공유 앨범 + 이 기기 앨범 + 사진에 붙은 앨범 (이름 가나다순) */
-function photoFolders() {
-  const map = {};
-  const put = (name, meta) => {
-    const n = pfClean(name);
-    if (!n) return;
-    if (!map[n]) map[n] = { name: n, by: "", at: 0, count: 0 };
-    if (meta && meta.by && !map[n].by) { map[n].by = String(meta.by); map[n].at = Number(meta.at) || 0; }
+/* 앨범 지도 — 공유 앨범 + 이 기기 앨범 + 사진에 붙은 경로를 모두 노드로 만듭니다.
+   중간 상위 경로('백령도' 아래 '백령도/2026-12 출장'만 있어도 '백령도' 카드가 보이도록)도 함께 만들어 둡니다.
+   노드: path(전체 경로) · label(마지막 칸) · parent · depth · by/at(만든 사람) ·
+         own(직접 담긴 사진) · deep(하위 앨범 포함 사진) · kids(직속 하위 앨범 수) · cover(최신 사진) */
+function pfAlbums() {
+  const map = Object.create(null);
+  const ensure = path => {
+    const segs = pfSegs(path);
+    for (let i = 1; i <= segs.length; i++) {
+      const q = segs.slice(0, i).join(PF_SEP);
+      if (!map[q]) map[q] = {
+        path: q, label: segs[i - 1], parent: segs.slice(0, i - 1).join(PF_SEP), depth: i,
+        by: "", at: 0, own: 0, deep: 0, kids: 0, cover: "", coverTs: -1, children: []
+      };
+    }
+    return segs.length ? map[segs.join(PF_SEP)] : null;
   };
-  pfCfg().forEach(f => put(f.name, f));
-  pfLocal().forEach(f => put(f.name, f));
-  S.photos.forEach(p => put(photoFolderOf(p), null));
-  const list = Object.keys(map).map(k => map[k]);
-  S.photos.forEach(p => { const n = photoFolderOf(p); if (n && map[n]) map[n].count++; });
-  list.sort((a, b) => a.name.localeCompare(b.name, "ko"));
-  return list;
+  pfCfg().forEach(f => { const e = ensure(f.name); if (e) { e.by = String(f.by || ""); e.at = Number(f.at) || 0; } });
+  pfLocal().forEach(f => { const e = ensure(f.name); if (e && !e.by) { e.by = String(f.by || ""); e.at = Number(f.at) || 0; } });
+  S.photos.forEach(p => { const n = photoFolderOf(p); if (n) ensure(n); });
+  const paths = Object.keys(map);
+  /* 만든 사람이 없는 중간 앨범은 가장 가까운 하위 앨범을 만든 사람이 관리할 수 있게 */
+  paths.slice().sort((a, b) => map[b].depth - map[a].depth).forEach(k => {
+    const e = map[k];
+    if (!e.by) return;
+    let par = e.parent;
+    while (par && map[par] && !map[par].by) { map[par].by = e.by; map[par].at = map[par].at || e.at; par = map[par].parent; }
+  });
+  /* 사진 수(직접 · 하위 포함) + 대표 이미지(하위 앨범까지 통틀어 가장 최신 사진) */
+  S.photos.forEach(p => {
+    const n = photoFolderOf(p);
+    if (!n || !map[n]) return;
+    map[n].own++;
+    const ts = Number(p.createdAt) || 0;
+    let cur = n;
+    while (cur && map[cur]) {
+      if (ts > map[cur].coverTs) { map[cur].coverTs = ts; map[cur].cover = p.imageData || ""; }
+      cur = map[cur].parent;
+    }
+  });
+  paths.slice().sort((a, b) => map[b].depth - map[a].depth).forEach(k => {
+    const e = map[k];
+    e.deep += e.own;
+    if (e.parent && map[e.parent]) { map[e.parent].deep += e.deep; map[e.parent].kids++; map[e.parent].children.push(k); }
+  });
+  const byName = (a, b) => map[a].label.localeCompare(map[b].label, "ko");
+  paths.forEach(k => map[k].children.sort(byName));
+  const roots = paths.filter(k => map[k].depth === 1).sort(byName);
+  /* 가나다순(상위 → 하위) 경로 목록 — 업로드·이동 선택기에서 계층이 이어져 보이도록 */
+  const order = paths.slice().sort((a, b) => a.localeCompare(b, "ko"));
+  return { map: map, roots: roots, order: order, count: paths.length };
 }
 /* 앨범 이름 변경·비우기·삭제는 관리자 또는 그 앨범을 만든 사람만 */
 function pfCanEdit(f) {
@@ -7796,7 +7885,7 @@ function pfCanEdit(f) {
 }
 /* 공유 앨범 목록 저장 — 관리자·당직 관리 권한자만 (duty_roster_config/config.photoFolders) */
 async function pfSaveCfg(list) {
-  const arr = list.map(f => ({ name: pfClean(f.name), by: String(f.by || ""), at: Number(f.at) || Date.now() }))
+  const arr = list.map(f => ({ name: pfPath(f.name), by: String(f.by || ""), at: Number(f.at) || Date.now() }))
     .filter(f => f.name).slice(0, PF_MAX);
   if (S.mode === "demo") {
     demoMutate(d => { d.roster = Object.assign({}, d.roster || {}, { photoFolders: arr, updatedAt: Date.now() }); });
@@ -7810,20 +7899,25 @@ async function pfSaveCfg(list) {
     S.roster = Object.assign({}, S.roster, { photoFolders: arr });
   }
 }
-/* 앨범 만들기 — 관리 권한자는 전 팀원에게 공유, 일반 팀원은 이 기기 + 업로드 앨범으로 */
-async function pfCreate(name) {
-  const n = pfClean(name);
-  if (!n) { toast("앨범 이름을 입력해 주세요"); return ""; }
-  if (photoFolders().some(f => f.name === n)) { toast("이미 있는 앨범이에요"); return n; }
-  if (photoFolders().length >= PF_MAX) { toast("앨범은 " + PF_MAX + "개까지 만들 수 있어요"); return ""; }
+/* 앨범 만들기 — parent 경로가 있으면 그 안의 하위 앨범, 없으면 최상위 앨범
+   · 관리 권한자는 전 팀원에게 공유, 일반 팀원은 이 기기 + 업로드 앨범으로 */
+async function pfCreate(parent, name) {
+  const par = pfPath(parent);
+  const seg = pfClean(name);
+  if (!seg) { toast("앨범 이름을 입력해 주세요"); return ""; }
+  const n = pfPath(par ? par + PF_SEP + seg : seg);
+  if (par && pfSegs(par).length >= PF_DEPTH) { toast("앨범은 " + PF_DEPTH + "단계까지 만들 수 있어요"); return ""; }
+  const A = pfAlbums();
+  if (A.map[n]) { toast("이미 있는 앨범이에요"); return n; }
+  if (A.count >= PF_MAX) { toast("앨범은 " + PF_MAX + "개까지 만들 수 있어요"); return ""; }
   const entry = { name: n, by: myUid(), at: Date.now() };
   try {
     if (canManageDuty()) {
       await pfSaveCfg(pfCfg().concat([entry]));
-      toast("‘" + n + "’ 앨범을 만들었어요 · 팀원 모두에게 보여요");
+      toast("‘" + pfShow(n) + "’ 앨범을 만들었어요 · 팀원 모두에게 보여요");
     } else {
       pfSetLocal(pfLocal().concat([entry]));
-      toast("‘" + n + "’ 앨범을 만들었어요 · 사진을 올리면 팀원에게도 보여요");
+      toast("‘" + pfLabel(n) + "’ 앨범을 만들었어요 · 사진을 올리면 팀원에게도 보여요");
     }
   } catch (e) {
     /* 저장에 실패해도 이 기기 앨범으로는 바로 쓸 수 있게 */
@@ -7834,7 +7928,7 @@ async function pfCreate(name) {
 }
 /* 사진 한 장의 앨범 바꾸기 — 올린 사람·관리자만 (보안 규칙과 같은 조건) */
 async function dbSetPhotoFolder(id, folder) {
-  const f = pfClean(folder);
+  const f = pfPath(folder);
   const p = S.photos.find(x => x.id === id);
   if (!p) return false;
   if (!(p.author_id === myUid() || isAdmin())) { toast("올린 사람·관리자만 앨범을 바꿀 수 있어요"); return false; }
@@ -7843,88 +7937,123 @@ async function dbSetPhotoFolder(id, folder) {
   } else {
     const { doc, updateDoc } = FB.f;
     await updateDoc(doc(FB.db, "photos", id), { folder: f });
-    p.folder = f;
   }
+  p.folder = f;
   return true;
 }
-/* 앨범에 담긴 내가 바꿀 수 있는 사진을 다른 앨범(기본: 미정리)으로 옮깁니다 */
-async function pfMoveOut(name, to) {
-  const list = S.photos.filter(p => photoFolderOf(p) === name);
+/* 앨범 아래(자신 포함 · deep=false 면 이 앨범에 직접 담긴 것만) 내가 바꿀 수 있는 사진을
+   다른 경로(dest, 빈 값이면 미정리)로 옮깁니다. 하위 경로 구조는 그대로 이어 붙입니다. */
+async function pfMoveUnder(root, dest, deep) {
+  const r0 = pfPath(root);
+  if (!r0) return { ok: 0, no: 0 };
+  const list = S.photos.filter(p => { const c = photoFolderOf(p); return deep ? pfUnder(c, r0) : c === r0; });
   let ok = 0, no = 0;
   for (let i = 0; i < list.length; i++) {
     const p = list[i];
     if (!(p.author_id === myUid() || isAdmin())) { no++; continue; }
-    try { if (await dbSetPhotoFolder(p.id, to)) ok++; else no++; }
+    const cur = photoFolderOf(p);
+    const target = dest ? pfPath(dest + cur.slice(r0.length)) : "";
+    try { if (await dbSetPhotoFolder(p.id, target)) ok++; else no++; }
     catch (e) { no++; }
   }
   return { ok: ok, no: no };
 }
-async function pfRename(oldName, newName) {
-  const n = pfClean(newName);
-  if (!n) { toast("앨범 이름을 입력해 주세요"); return false; }
-  if (n === oldName) return false;
-  if (photoFolders().some(f => f.name === n)) { toast("같은 이름의 앨범이 이미 있어요"); return false; }
-  const r = await pfMoveOut(oldName, n);
+/* 앨범 이름 바꾸기 — 이 앨범과 하위 앨범·사진들의 경로도 함께 갱신합니다 */
+async function pfRename(oldPath, newSeg) {
+  const old = pfPath(oldPath);
+  const seg = pfClean(newSeg);
+  if (!old) return false;
+  if (!seg) { toast("앨범 이름을 입력해 주세요"); return false; }
+  const par = pfParent(old);
+  const np = pfPath(par ? par + PF_SEP + seg : seg);
+  if (np === old) return false;
+  if (pfAlbums().map[np]) { toast("같은 이름의 앨범이 이미 있어요"); return false; }
+  /* 화면 상태는 손대기 전에 정해 둡니다 — 중간 저장이 화면을 다시 그리며 S.photoFolder 를 초기화할 수 있습니다 */
+  const stay = pfUnder(S.photoFolder, old) ? np + pfPath(S.photoFolder).slice(old.length) : "";
+  const r = await pfMoveUnder(old, np, true);
   const cfg = pfCfg();
-  if (cfg.some(f => f.name === oldName) && canManageDuty()) {
-    await pfSaveCfg(cfg.map(f => f.name === oldName ? Object.assign({}, f, { name: n }) : f));
+  if (cfg.some(f => pfUnder(f.name, old)) && canManageDuty()) {
+    await pfSaveCfg(cfg.map(f => pfUnder(f.name, old) ? Object.assign({}, f, { name: np + pfPath(f.name).slice(old.length) }) : f));
   }
   const lc = pfLocal();
-  if (lc.some(f => f.name === oldName)) pfSetLocal(lc.map(f => f.name === oldName ? Object.assign({}, f, { name: n }) : f));
+  if (lc.some(f => pfUnder(f.name, old))) {
+    pfSetLocal(lc.map(f => pfUnder(f.name, old) ? Object.assign({}, f, { name: np + pfPath(f.name).slice(old.length) }) : f));
+  }
+  if (stay) { S.photoFolder = stay; S.photoView = "photos"; }   /* 바뀐 앨범을 그대로 보고 있게 */
   if (r.no) toast(r.ok + "장을 옮겼어요 · " + r.no + "장은 올린 사람만 바꿀 수 있어 이름이 남습니다");
-  else toast("앨범 이름을 ‘" + n + "’(으)로 바꿨어요");
+  else toast("앨범 이름을 ‘" + seg + "’(으)로 바꿨어요");
   return true;
 }
+/* 사진 비우기 — 이 앨범에 직접 담긴 사진만 미정리로 (하위 앨범은 그대로) */
 async function pfEmpty(name) {
-  const r = await pfMoveOut(name, "");
-  if (!r.ok && !r.no) { toast("옮길 사진이 없어요"); return; }
+  const r = await pfMoveUnder(name, "", false);
+  if (!r.ok && !r.no) { toast("이 앨범에 직접 담긴 사진이 없어요"); return; }
   toast("사진 " + r.ok + "장을 미정리로 옮겼어요" + (r.no ? " · " + r.no + "장은 올린 사람만 옮길 수 있어요" : ""));
 }
+/* 앨범 삭제 — 하위 앨범까지 함께 지우고, 그 안의 사진은 미정리로 꺼내 둡니다 */
 async function pfDelete(name) {
-  const r = await pfMoveOut(name, "");
+  const p = pfPath(name);
+  if (!p) return;
+  const A = pfAlbums();
+  const subs = Object.keys(A.map).filter(k => k !== p && pfUnder(k, p)).length;
+  const wasIn = pfUnder(S.photoFolder, p);      /* 지우기 전에 보던 자리를 메모 */
+  const r = await pfMoveUnder(p, "", true);
   const cfg = pfCfg();
-  if (cfg.some(f => f.name === name) && canManageDuty()) await pfSaveCfg(cfg.filter(f => f.name !== name));
+  if (cfg.some(f => pfUnder(f.name, p)) && canManageDuty()) await pfSaveCfg(cfg.filter(f => !pfUnder(f.name, p)));
   const lc = pfLocal();
-  if (lc.some(f => f.name === name)) pfSetLocal(lc.filter(f => f.name !== name));
-  if (S.photoFolder === name) S.photoFolder = "all";
-  if (r.no) toast("앨범을 지웠지만 " + r.no + "장은 올린 사람만 옮길 수 있어 ‘" + name + "’에 남아 있어요");
-  else toast("‘" + name + "’ 앨범을 지웠어요" + (r.ok ? " · 사진 " + r.ok + "장은 미정리로 옮겼어요" : ""));
+  if (lc.some(f => pfUnder(f.name, p))) pfSetLocal(lc.filter(f => !pfUnder(f.name, p)));
+  /* 지운 앨범 안에 머물지 않고 상위 앨범(없으면 앨범 목록)으로 */
+  if (wasIn) {
+    const up = pfParent(p);
+    if (up && pfAlbums().map[up]) { S.photoFolder = up; S.photoView = "photos"; }
+    else { S.photoFolder = "all"; S.photoView = "albums"; }
+  }
+  if (r.no) toast("앨범을 지웠지만 " + r.no + "장은 올린 사람만 옮길 수 있어 ‘" + pfLabel(p) + "’에 남아 있어요");
+  else toast("‘" + pfShow(p) + "’ 앨범을 지웠어요" + (r.ok ? " · 사진 " + r.ok + "장은 미정리로" : "") + (subs ? " · 하위 앨범 " + subs + "개도 함께" : ""));
 }
-/* 앨범 관리 버튼(이름 변경·사진 비우기·앨범 삭제) */
+/* 앨범 관리 버튼(이름 변경·사진 비우기·앨범 삭제) — f 는 pfAlbums() 의 노드 */
 function pfAction(kind, f) {
   if (!f) return;
   if (!pfCanEdit(f)) return toast("만든 사람·관리자만 바꿀 수 있어요");
-  if (kind === "rename") return pfRenameSheet(f.name);
+  if (kind === "rename") return pfRenameSheet(f.path);
   if (kind === "empty") {
-    if (!f.count) return toast("이 앨범에는 사진이 없어요");
-    if (!confirm("‘" + f.name + "’ 앨범의 사진 " + f.count + "장을 미정리로 옮길까요?\n(앨범은 그대로 남습니다)")) return;
-    pfEmpty(f.name).then(() => renderPhotos()).catch(e => toast(fbErrMsg(e)));
+    if (!f.own) return toast("이 앨범에 직접 담긴 사진이 없어요" + (f.kids ? " (하위 앨범 사진은 그대로 둡니다)" : ""));
+    if (!confirm("‘" + pfShow(f.path) + "’ 앨범에 직접 담긴 사진 " + f.own + "장을 미정리로 옮길까요?\n(앨범과 하위 앨범은 그대로 남습니다)")) return;
+    pfEmpty(f.path).then(() => renderPhotos()).catch(e => toast(fbErrMsg(e)));
     return;
   }
   if (kind === "del") {
-    if (!confirm("‘" + f.name + "’ 앨범을 지울까요?" + (f.count ? "\n사진 " + f.count + "장은 미정리로 옮겨집니다." : ""))) return;
-    /* 지운 앨범 안에 머물지 않고 앨범 목록으로 돌아갑니다 */
-    pfDelete(f.name).then(() => { S.photoView = "albums"; S.photoFolder = "all"; renderPhotos(); }).catch(e => toast(fbErrMsg(e)));
+    const A = pfAlbums();
+    const node = A.map[f.path];
+    const subs = Object.keys(A.map).filter(k => k !== f.path && pfUnder(k, f.path)).length;
+    const cnt = node ? node.deep : 0;
+    const msg = "‘" + pfShow(f.path) + "’ 앨범을 지울까요?" +
+      (subs ? "\n하위 앨범 " + subs + "개도 함께 지워집니다." : "") +
+      (cnt ? "\n사진 " + cnt + "장은 미정리로 옮겨집니다." : "");
+    if (!confirm(msg)) return;
+    pfDelete(f.path).then(() => renderPhotos()).catch(e => toast(fbErrMsg(e)));
   }
 }
-function pfNewSheet() {
+function pfNewSheet(parent) {
+  const par = pfPath(parent);
   openSheet({
-    title: "새 앨범 만들기",
+    title: par ? "하위 앨범 만들기" : "새 앨범 만들기",
     body:
-      '<div class="field"><label>앨범 이름</label>' +
-        '<input type="text" id="pfNameIn" maxlength="24" placeholder="예: 11월 백령도, 연말 회식" autocomplete="off"></div>' +
+      '<div class="field"><label>' + (par ? "‘" + esc(pfLabel(par)) + "’ 안에 만들 하위 앨범 이름" : "앨범 이름") + '</label>' +
+        '<input type="text" id="pfNameIn" maxlength="24" placeholder="' + (par ? "예: 2026-12 출장, 저녁" : "예: 11월 백령도, 연말 회식") + '" autocomplete="off"></div>' +
+      (par ? '<div class="hint" style="margin:2px 2px 0;line-height:1.65">‘' + esc(pfShow(par + PF_SEP + "…")) + "’ 처럼 이어집니다.</div>" : "") +
       '<div class="hint" style="margin:2px 2px 0;line-height:1.65">' +
         (canManageDuty()
           ? "만든 앨범은 팀 설정에 저장되어 팀원 모두에게 바로 보여요. 사진이 없어도 목록에 남습니다."
           : "이 기기에 먼저 만들어 두고, 그 앨범으로 사진을 올리면 팀원 모두에게 보여요.") + "</div>",
-    footer: '<button class="btn" id="pfNameSave">앨범 만들기</button>',
+    footer: '<button class="btn" id="pfNameSave">' + (par ? "하위 앨범 만들기" : "앨범 만들기") + "</button>",
     onMount: root => {
       const inp = $("#pfNameIn", root);
       const btn = $("#pfNameSave", root);
       const save = async () => {
         if (btn.disabled) return;
         btn.disabled = true;
-        const n = await pfCreate(inp.value);
+        const n = await pfCreate(par, inp.value);
         btn.disabled = false;
         if (n) { closeSheet(); openAlbum(n); }      /* 만든 앨범 안으로 들어가 바로 담을 수 있게 */
         else inp.focus();
@@ -7935,13 +8064,20 @@ function pfNewSheet() {
     }
   });
 }
-function pfRenameSheet(oldName) {
+function pfRenameSheet(oldPath) {
+  const p = pfPath(oldPath);
+  const node = pfAlbums().map[p];
+  const par = pfParent(p);
+  const subs = node ? Object.keys(pfAlbums().map).filter(k => k !== p && pfUnder(k, p)).length : 0;
+  const photos = node ? node.deep : 0;
   openSheet({
     title: "앨범 이름 바꾸기",
     body:
-      '<div class="field"><label>앨범 이름</label>' +
-        '<input type="text" id="pfRnIn" maxlength="24" value="' + esc(oldName) + '" autocomplete="off"></div>' +
-      '<div class="hint" style="margin:2px 2px 0;line-height:1.65">이 앨범에 담긴 사진도 새 이름으로 함께 옮겨집니다. 올린 사람이 다른 사진은 그대로 남습니다.</div>',
+      '<div class="field"><label>' + (par ? "‘" + esc(pfShow(par)) + "’ 안의 앨범 이름" : "앨범 이름") + '</label>' +
+        '<input type="text" id="pfRnIn" maxlength="24" value="' + esc(pfLabel(p)) + '" autocomplete="off"></div>' +
+      '<div class="hint" style="margin:2px 2px 0;line-height:1.65">이 앨범 이름만 바뀌고,' +
+        (photos ? " 사진 " + photos + "장" : "") + (subs ? " · 하위 앨범 " + subs + "개" : "") +
+        "도 새 경로로 함께 옮겨집니다. 올린 사람이 다른 사진은 그대로 남습니다.</div>",
     footer: '<button class="btn" id="pfRnSave">이름 바꾸기</button>',
     onMount: root => {
       const inp = $("#pfRnIn", root);
@@ -7949,11 +8085,10 @@ function pfRenameSheet(oldName) {
       const save = async () => {
         if (btn.disabled) return;
         btn.disabled = true;
-        if (S.photoFolder === oldName) S.photoFolder = pfClean(inp.value);   /* 바뀐 앨범을 그대로 보고 있게 */
-        const ok = await pfRename(oldName, inp.value);
+        const ok = await pfRename(p, inp.value);
         btn.disabled = false;
         if (ok) { closeSheet(); renderPhotos(); }
-        else { if (S.photoFolder === pfClean(inp.value)) S.photoFolder = oldName; inp.focus(); }
+        else inp.focus();
       };
       btn.addEventListener("click", save);
       inp.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); save(); } });
@@ -7962,21 +8097,36 @@ function pfRenameSheet(oldName) {
   });
 }
 
-/* 앨범 하나를 연다 — 앨범 안 사진 그리드 화면 */
+/* 앨범 하나를 연다 — 앨범 안 사진 그리드 화면 ('all' 은 전체 사진, 'none' 은 미정리) */
 function openAlbum(name) {
+  const p = (name === "all" || name === "none") ? name : pfPath(name || "all");
   S.photoView = "photos";
-  S.photoFolder = name || "all";
+  S.photoFolder = p || "all";
   renderPhotos();
   const v = $("#view-photos");
   if (v) v.scrollTop = 0;
 }
+/* 브레드크럼 — 앨범 목록 › 상위 › … › 지금 앨범 (중간 단계를 누르면 그 앨범으로) */
+function pfCrumbHTML(path) {
+  const segs = pfSegs(path);
+  let acc = "";
+  const out = ['<button class="bc-home" data-pfgo="">앨범 목록</button>'];
+  segs.forEach((s, i) => {
+    acc = acc ? acc + PF_SEP + s : s;
+    out.push('<span class="bc-sep">›</span>');
+    if (i === segs.length - 1) out.push('<b class="bc-cur">' + esc(s) + "</b>");
+    else out.push('<button class="bc-lnk" data-pfgo="' + esc(acc) + '">' + esc(s) + "</button>");
+  });
+  return '<div class="crumb">' + out.join("") + "</div>";
+}
 /* 단색 선 아이콘 — 빈 앨범·사진 없는 카드의 플레이스홀더 */
 const ALB_PH_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2.8" y="4.4" width="18.4" height="15.2" rx="3.4"/><circle cx="8.9" cy="10.1" r="1.6"/><path d="m3.6 17.4 4.9-4.4 4.1 3.5 3-2.6 4.8 4"/></svg>';
-/* 앨범 카드 — 최신 사진 썸네일(없으면 플레이스홀더) + 이름 + 장수 */
-function albCardHTML(key, label, cover, count) {
-  return '<button class="albcell" data-alb="' + key + '">' +
-    '<div class="cov' + (cover ? "" : " ph " + (key === "none" ? "unf" : key === "all" ? "all" : "alb")) + '">' +
+/* 앨범 카드 — 최신 사진 썸네일(없으면 플레이스홀더) + 이름 + 장수(하위 앨범 포함) + 하위 앨범 수 */
+function albCardHTML(key, label, cover, count, kids, phCls) {
+  return '<button class="albcell" data-alb="' + esc(key) + '">' +
+    '<div class="cov' + (cover ? "" : " ph " + (phCls || "alb")) + '">' +
       (cover ? '<img src="' + cover + '" alt="" loading="lazy">' : "<span>" + ALB_PH_ICON + "</span>") +
+      (kids ? '<i class="fsub">📁 ' + kids + "</i>" : "") +
     "</div>" +
     '<b class="nm">' + esc(label) + "</b>" +
     '<span class="ct">' + count + "장</span>" +
@@ -7997,69 +8147,91 @@ function photoGridHTML(list, showAlb) {
 function renderPhotos() {
   const v = $("#view-photos");
   const all = S.photos.slice().sort((a, b) => b.createdAt - a.createdAt);
-  const albums = photoFolders();
+  const A = pfAlbums();
   const unfiled = all.filter(p => !photoFolderOf(p));
 
-  /* ---------- ① 앨범 목록 = 기본 화면 (2열 앨범 커버 그리드) ---------- */
+  /* ---------- ① 앨범 목록 = 기본 화면 (2열 앨범 커버 그리드 · 최상위 앨범만) ---------- */
   if ((S.photoView || "albums") === "albums") {
-    const newest = name => { const p = all.find(x => photoFolderOf(x) === name); return p ? p.imageData : ""; };
+    const roots = A.roots.map(k => A.map[k]);
     v.innerHTML =
-      '<div class="vhead"><div><h2>사진공유</h2><div class="sub">' + all.length + "장 · 앨범 " + albums.length + "개</div></div></div>" +
+      '<div class="vhead"><div><h2>사진공유</h2><div class="sub">' + all.length + "장 · 앨범 " + A.count + "개</div></div></div>" +
       '<div class="albtop">' +
         '<button class="btn newalb" id="albNew">＋ 새 앨범</button>' +
         '<button class="upbtn" id="btnUpload">' + ICON.plus + " 올리기</button>" +
       "</div>" +
       '<div class="albgrid">' +
-        albCardHTML("all", "🖼️ 전체 사진", all.length ? all[0].imageData : "", all.length) +
-        albums.map((f, i) => albCardHTML("a" + i, f.name, newest(f.name), f.count)).join("") +
-        (unfiled.length ? albCardHTML("none", "🗂️ 미정리", unfiled[0].imageData, unfiled.length) : "") +
+        albCardHTML("all", "🖼️ 전체 사진", all.length ? all[0].imageData : "", all.length, 0, "all") +
+        roots.map(f => albCardHTML(f.path, f.label, f.cover, f.deep, f.kids)).join("") +
+        (unfiled.length ? albCardHTML("none", "🗂️ 미정리", unfiled[0].imageData, unfiled.length, 0, "unf") : "") +
       "</div>" +
-      (albums.length ? "" : '<div class="albnote">＋ 새 앨범으로 사진을 주제별로 모아보세요.</div>') +
-      '<div class="albnote">사진은 올릴 때 자동으로 압축되어 저장됩니다 (가로 960px · JPEG)</div>';
+      (roots.length ? "" : '<div class="albnote">＋ 새 앨범으로 사진을 주제별로 모아보세요.</div>') +
+      '<div class="albnote">앨범 안에서 [＋ 하위 앨범] 으로 폴더처럼 계속 나눌 수 있어요<br>사진은 올릴 때 자동으로 압축되어 저장됩니다 (가로 960px · JPEG)</div>';
 
-    $("#albNew").addEventListener("click", pfNewSheet);
+    $("#albNew").addEventListener("click", () => pfNewSheet(""));
     $("#btnUpload").addEventListener("click", () => openUpload());
-    $$("[data-alb]", v).forEach(b => b.addEventListener("click", () => {
-      const k = b.dataset.alb;
-      if (k === "all" || k === "none") return openAlbum(k);
-      const f = albums[Number(String(k).slice(1))];
-      openAlbum(f ? f.name : "all");
-    }));
+    $$("[data-alb]", v).forEach(b => b.addEventListener("click", () => openAlbum(b.dataset.alb)));
     return;
   }
 
-  /* ---------- ② 앨범 안 — 그 앨범 사진만 3열 그리드 ---------- */
-  let sel = S.photoFolder || "all";
-  /* 앨범이 사라졌으면(지움·이름 변경) 이번 화면만 전체로 */
-  if (sel !== "all" && sel !== "none" && !albums.some(f => f.name === sel)) { sel = "all"; S.photoFolder = "all"; }
-  const cur = sel !== "all" && sel !== "none" ? albums.find(f => f.name === sel) : null;
-  const list = sel === "all" ? all : sel === "none" ? unfiled : all.filter(p => photoFolderOf(p) === sel);
-  const title = sel === "all" ? "🖼️ 전체 사진" : sel === "none" ? "🗂️ 미정리" : cur ? cur.name : sel;
-  const sub = sel === "all" ? list.length + "장 · 앨범 " + albums.length + "개" : list.length + "장";
+  /* ---------- ② 앨범 안 — 브레드크럼 + 하위 앨범 + 이 앨범 사진 ---------- */
+  let sel = pfPath(S.photoFolder || "all");
+  if (sel !== "all" && sel !== "none" && !A.map[sel]) sel = "all";
+  S.photoFolder = sel;
+  const cur = (sel === "all" || sel === "none") ? null : A.map[sel];
+  const direct = sel === "all" ? all : sel === "none" ? unfiled : all.filter(p => photoFolderOf(p) === sel);
+  const kids = cur ? cur.children.map(k => A.map[k]) : [];
+  const title = cur ? cur.label : sel === "all" ? "🖼️ 전체 사진" : "🗂️ 미정리";
+  const sub = cur
+    ? (cur.kids ? cur.deep + "장 · 하위 앨범 " + cur.kids + "개" : direct.length + "장")
+    : sel === "all" ? direct.length + "장 · 앨범 " + A.count + "개" : direct.length + "장";
   const manage = cur
     ? '<div class="foldtools"><b>앨범 관리</b>' +
         (pfCanEdit(cur)
-          ? '<button data-pfdo="rename">이름 변경</button><button data-pfdo="empty">사진 비우기</button>' +
-            '<button data-pfdo="del" class="danger">앨범 삭제</button>'
+          ? '<button data-pfdo="rename">✏️ 이름 변경</button><button data-pfdo="empty">🧹 사진 비우기</button>' +
+            '<button data-pfdo="del" class="danger">🗑 앨범 삭제</button>'
           : '<span class="hint">만든 사람·관리자만 바꿀 수 있어요</span>') +
       "</div>"
+    : "";
+  const bar = cur
+    ? '<div class="pfbar">' +
+        '<button class="pfnew" id="pfSubNew">' + ICON.plus + " 하위 앨범</button>" +
+        '<button class="pfup" id="btnAlbUp">' + ICON.plus + " 사진 올리기</button>" +
+      "</div>"
+    : '<button class="albup" id="btnAlbUp">' + ICON.plus + (sel === "none" ? " 사진 올리기" : " 올리기") + "</button>";
+  const head = (cur
+      ? pfCrumbHTML(cur.path)
+      : '<button class="team-back" id="albBack">' +
+        '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg> 앨범 목록</button>') +
+    '<div class="albhead"><h2>' + esc(title) + '</h2><div class="sub">' + sub + "</div></div>";
+  const kidsHtml = kids.length
+    ? '<div class="pfsec"><b>📁 하위 앨범</b><span>' + kids.length + "</span></div>" +
+      '<div class="albgrid">' + kids.map(f => albCardHTML(f.path, f.label, f.cover, f.deep, f.kids)).join("") + "</div>"
     : "";
   const emptyMsg = sel === "all"
     ? "아직 사진이 없습니다.<br>첫 사진을 올려보세요."
     : sel === "none"
       ? "미정리 사진이 없습니다.<br>모든 사진이 앨범에 정리되어 있어요."
-      : "‘" + esc(sel) + "’ 앨범이 비어 있어요.<br>아래 버튼으로 이 앨범에 사진을 담아보세요.";
+      : "‘" + esc(pfLabel(sel)) + "’ 앨범이 비어 있어요.<br>아래 버튼으로 이 앨범에 사진을 담아보세요.";
+  const photoHtml = direct.length
+    ? (kids.length ? '<div class="pfsec"><b>🖼️ 이 앨범 사진</b><span>' + direct.length + "</span></div>" : "") +
+      photoGridHTML(direct, sel === "all")
+    : kids.length
+      ? '<div class="pfnote">이 앨범에 직접 담긴 사진은 없어요. 하위 앨범 ' + kids.length + "개에 사진 " + cur.deep + "장이 있어요.</div>"
+      : '<div class="empty"><span>' + (sel === "none" ? "🗂️" : "🖼️") + "</span>" + emptyMsg + "</div>";
 
-  v.innerHTML =
-    '<button class="team-back" id="albBack">' +
-      '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg> 앨범 목록</button>' +
-    '<div class="albhead"><h2>' + esc(title) + '</h2><div class="sub">' + sub + "</div></div>" +
-    '<button class="albup" id="btnAlbUp">' + ICON.plus + (cur ? " 이 앨범에 올리기" : " 올리기") + "</button>" +
-    manage +
-    (list.length ? photoGridHTML(list, sel === "all") : '<div class="empty"><span>' + (sel === "none" ? "🗂️" : "🖼️") + "</span>" + emptyMsg + "</div>");
+  v.innerHTML = head + bar + manage + kidsHtml + photoHtml;
 
-  $("#albBack").addEventListener("click", () => { S.photoView = "albums"; renderPhotos(); v.scrollTop = 0; });
-  $("#btnAlbUp").addEventListener("click", () => openUpload(cur ? cur.name : ""));
+  const back = $("#albBack", v);
+  if (back) back.addEventListener("click", () => { S.photoView = "albums"; renderPhotos(); v.scrollTop = 0; });
+  $("#btnAlbUp", v).addEventListener("click", () => openUpload(cur ? cur.path : ""));
+  const subBtn = $("#pfSubNew", v);
+  if (subBtn) subBtn.addEventListener("click", () => pfNewSheet(cur.path));
+  $$("[data-pfgo]", v).forEach(b => b.addEventListener("click", () => {
+    const go = b.dataset.pfgo;
+    if (!go) { S.photoView = "albums"; renderPhotos(); v.scrollTop = 0; }
+    else openAlbum(go);
+  }));
+  $$("[data-alb]", v).forEach(b => b.addEventListener("click", () => openAlbum(b.dataset.alb)));
   $$("[data-pfdo]", v).forEach(b => b.addEventListener("click", () => pfAction(b.dataset.pfdo, cur)));
   $$("[data-photo]", v).forEach(b => b.addEventListener("click", () => openPhoto(b.dataset.photo)));
 }
@@ -8115,8 +8287,8 @@ function openUpload(album) {
     onMount: root => {
       let picked = [];        // { data, kb, done }
       /* 넘겨받은 앨범이 있으면 그것을, 없으면 지금 보고 있는 앨범을 기본 선택(아니면 미정리) */
-      let folder = (typeof album === "string") ? pfClean(album)
-        : ((S.photoView === "photos" && S.photoFolder && S.photoFolder !== "all" && S.photoFolder !== "none") ? S.photoFolder : "");
+      let folder = (typeof album === "string") ? pfPath(album)
+        : ((S.photoView === "photos" && S.photoFolder && S.photoFolder !== "all" && S.photoFolder !== "none") ? pfPath(S.photoFolder) : "");
       let busy = false;
       const fi = $("#fileIn", root);
       const box = $("#prevBox", root);
@@ -8126,11 +8298,12 @@ function openUpload(album) {
       const pfChips = $("#pfChips", root);
       const pfNewRow = $("#pfNewRow", root);
       const drawFolders = () => {
-        const fs = photoFolders();
-        if (folder && !fs.some(f => f.name === folder)) folder = "";
+        const A = pfAlbums();
+        if (folder && !A.map[folder]) folder = "";
         pfChips.innerHTML =
           '<button type="button" class="chip' + (folder === "" ? " on" : "") + '" data-uf="">🗂️ 미정리</button>' +
-          fs.map(f => '<button type="button" class="chip' + (folder === f.name ? " on" : "") + '" data-uf="' + esc(f.name) + '">🖼️ ' + esc(f.name) + "</button>").join("") +
+          A.order.map(k => '<button type="button" class="chip' + (folder === k ? " on" : "") + '" data-uf="' + esc(k) + '">' +
+            (A.map[k].depth > 1 ? "📁 " : "🖼️ ") + esc(pfShow(k)) + "</button>").join("") +
           '<button type="button" class="chip" id="ufNew">＋ 새 앨범 직접 입력</button>';
         $$("[data-uf]", pfChips).forEach(b => b.addEventListener("click", () => {
           if (busy) return;
@@ -8142,11 +8315,13 @@ function openUpload(album) {
           pfNewRow.style.display = "flex";
           $("#pfNewIn", root).focus();
         });
+        const ni = $("#pfNewIn", root);
+        if (ni) ni.placeholder = folder ? "새 하위 앨범 이름 (‘" + pfLabel(folder) + "’ 안)" : "새 앨범 이름 (예: 11월 백령도)";
       };
       const mkFolder = async () => {
         if (busy) return;
         const inp = $("#pfNewIn", root);
-        const n = await pfCreate(inp.value);
+        const n = await pfCreate(folder, inp.value);   /* 지금 고른 앨범 안에 하위 앨범으로 */
         if (!n) { inp.focus(); return; }
         folder = n;
         inp.value = "";
@@ -8352,7 +8527,7 @@ function openPhoto(id) {
       '<div style="background:#fff;border-radius:22px 22px 0 0;padding:14px 16px calc(14px + var(--safe-b));max-height:44%;overflow-y:auto;flex-shrink:0">' +
         (p.caption ? '<div style="font-size:calc(14px * var(--fs,1));font-weight:700;margin-bottom:9px">' + esc(p.caption) + "</div>" : "") +
         '<div style="display:flex;align-items:center;gap:7px;margin:0 0 10px;flex-wrap:wrap">' +
-          '<span class="tag gray">' + (photoFolderOf(p) ? "🖼️ " + esc(photoFolderOf(p)) : "🗂️ 미정리") + "</span>" +
+          '<span class="tag gray">' + (photoFolderOf(p) ? "🖼️ " + esc(pfShow(photoFolderOf(p))) : "🗂️ 미정리") + "</span>" +
           (mine || isAdmin() ? '<button id="phMove" style="font-size:calc(11.5px * var(--fs,1));font-weight:800;color:var(--brand-d);background:#eef4ff;padding:5px 9px;border-radius:9px">앨범 옮기기</button>' : "") +
         "</div>" +
         '<div id="phFoldRow" class="chips wrap" style="display:none;margin:0 0 10px"></div>' +
@@ -8377,9 +8552,10 @@ function openPhoto(id) {
   if (mv) mv.addEventListener("click", () => {
     const row = $("#phFoldRow");
     if (row.style.display !== "none") { row.style.display = "none"; return; }
-    const fs = photoFolders();
+    const A = pfAlbums();
     row.innerHTML = '<button type="button" class="chip' + (photoFolderOf(p) ? "" : " on") + '" data-phf="">🗂️ 미정리</button>' +
-      fs.map(f => '<button type="button" class="chip' + (photoFolderOf(p) === f.name ? " on" : "") + '" data-phf="' + esc(f.name) + '">🖼️ ' + esc(f.name) + "</button>").join("");
+      A.order.map(k => '<button type="button" class="chip' + (photoFolderOf(p) === k ? " on" : "") + '" data-phf="' + esc(k) + '">' +
+        (A.map[k].depth > 1 ? "📁 " : "🖼️ ") + esc(pfShow(k)) + "</button>").join("");
     row.style.display = "flex";
     $$("[data-phf]", row).forEach(b => b.addEventListener("click", async () => {
       if (busyMove) return;
@@ -8409,7 +8585,7 @@ function openPhoto(id) {
 }
 
 async function dbAddPhoto(imageData, caption, folder) {
-  const f = pfClean(folder);
+  const f = pfPath(folder);
   const doc = { imageData: imageData, caption: caption || "", author_id: myUid(), author_name: S.user.name, likes: [], comments: [], createdAt: Date.now() };
   if (f) doc.folder = f;
   if (S.mode === "demo") {
