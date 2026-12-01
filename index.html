@@ -721,10 +721,6 @@ mark.hl{background:#fff0ae;color:inherit;border-radius:3px;padding:0 1px;font-we
 .mem .mi b{font-size:calc(13.5px * var(--fs,1));display:flex;align-items:center;gap:6px;letter-spacing:-.02em}
 .mem .mi p{margin:2px 0 0;font-size:calc(11px * var(--fs,1));color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pill{font-size:calc(9.5px * var(--fs,1));font-weight:800;padding:2px 6px;border-radius:6px;letter-spacing:-.01em}
-/* 🔔 회원관리 푸시 배지 — 이 사람이 앱 알림을 켰는지(켠 기기 수까지) */
-.pushst{display:inline-flex;align-items:center;gap:3px;margin-top:4px;font-size:calc(9.5px * var(--fs,1));font-weight:800;letter-spacing:-.03em;padding:2px 7px;border-radius:20px;white-space:nowrap;line-height:1.3}
-.pushst.on{background:#e8f7ef;color:#177a51;border:1px solid #cdeede}
-.pushst.off{background:#f3f4f6;color:#7c8595;border:1px solid #e6e8ee}
 .pill.admin{background:#eef0ff;color:#4b3fd8}
 .pill.approved{background:var(--ok-soft);color:var(--ok)}
 .pill.pending{background:var(--warn-soft);color:#96650a}
@@ -8598,7 +8594,7 @@ function renderTeam() {
           (m.role !== "admin" && m.canManageDuty ? ' <span class="pill" style="background:#fff3dd;color:#96590a">당직 관리</span>' : "") +
           (isDutyExcluded(m) ? ' <span class="pill" style="background:#f3f4f6;color:#4b5563">당직 제외</span>' : "") +
           (normExecRole(m.execRole) ? " " + execBadge(m) : "") +
-        "</b><p>" + esc(m.position || "") + (m.empId ? " · 사번 " + esc(m.empId) : "") + "</p>" + pushBadgeHtml(m) + "</div>" +
+        "</b><p>" + esc(m.position || "") + (m.empId ? " · 사번 " + esc(m.empId) : "") + "</p></div>" +
         '<span style="color:#c8cfdc">' + '<svg width="7" height="12" viewBox="0 0 8 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m1 1 6 6-6 6"/></svg>' + "</span>" +
       "</button>";
     }).join("") : '<div class="empty"><span>👤</span>아직 팀원이 없습니다.</div>') +
@@ -8721,9 +8717,6 @@ function renderTeam() {
     if (!confirm("미리보기 데이터를 처음 상태로 되돌릴까요?")) return;
     localStorage.removeItem(DEMO_KEY); syncDemo(); renderAll(); toast("미리보기 데이터를 초기화했습니다");
   });
-
-  /* 🔔 푸시 배지 — 서버 구독 현황을 조용히 받아 옵니다(실패해도 그대로) */
-  loadPushSubs();
 }
 
 function openMemberSheet(id) {
@@ -9651,7 +9644,7 @@ async function pushEnable() {
   } catch (e) {
     toast("알림을 켜지 못했어요: " + (e && e.message ? e.message : e));
     return false;
-  } finally { PUSH_BUSY = false; pushRender(); refreshPushSubs(); }
+  } finally { PUSH_BUSY = false; pushRender(); }
 }
 /* 알림 끄기 */
 async function pushDisable() {
@@ -9671,7 +9664,7 @@ async function pushDisable() {
     pushSetWanted(false);
     toast("알림을 껐어요");
     return true;
-  } finally { PUSH_BUSY = false; pushRender(); refreshPushSubs(); }
+  } finally { PUSH_BUSY = false; pushRender(); }
 }
 /* 앱을 열 때마다 구독을 서버와 맞춰 둡니다(엔드포인트가 바뀌어도 계속 받도록) */
 async function pushSync() {
@@ -9696,95 +9689,6 @@ function pushRender() {
   b.setAttribute("aria-label", live ? "알림 켜짐" : "알림 설정");
 }
 
-/* =====================================================================
-   🔔 회원관리 푸시 배지 — 서버(/subscribers)에서 '사람별 켠 기기 수'만 받아 표시
-   · 관리자가 앱 알림을 안 켠 팀원을 한눈에 봅니다.
-   · 오프라인·서버 오류면 배지를 그리지 않고 조용히 넘어갑니다(앱 동작 영향 없음).
-   ===================================================================== */
-const PUSH_SUBS_TTL = 60000;   /* 같은 탭을 오갈 때 1분에 한 번만 물어봅니다 */
-let PUSH_SUBS = null;          /* { byUid, byEmp, byName } */
-let PUSH_SUBS_AT = 0;
-let PUSH_SUBS_BUSY = false;
-
-function pushSubsNorm(s) { return String(s == null ? "" : s).replace(/\s+/g, "").toLowerCase(); }
-function pushSubsSet(items) {
-  const byUid = {}, byEmp = {}, byName = {};
-  (items || []).forEach(it => {
-    if (!it) return;
-    const row = { devices: Number(it.devices) || 0, name: it.name || "", empId: it.empId || "", updatedAt: Number(it.updatedAt) || 0 };
-    if (it.uid) byUid[it.uid] = row;
-    if (it.empId) byEmp[String(it.empId)] = row;
-    const n = pushSubsNorm(it.name);
-    if (n) byName[n] = row;
-  });
-  PUSH_SUBS = { byUid: byUid, byEmp: byEmp, byName: byName };
-}
-function pushSubsFor(m) {
-  if (!PUSH_SUBS || !m) return null;
-  if (m.uid && PUSH_SUBS.byUid[m.uid]) return PUSH_SUBS.byUid[m.uid];
-  const emp = String(m.empId || "");
-  if (emp && PUSH_SUBS.byEmp[emp]) return PUSH_SUBS.byEmp[emp];
-  const n = pushSubsNorm(m.name);
-  if (n && PUSH_SUBS.byName[n]) return PUSH_SUBS.byName[n];
-  return null;
-}
-function pushSubsLabel(r) {
-  const on = r && r.devices > 0;
-  return on ? ("🔔 " + (r.devices > 1 ? "푸시 " + r.devices + "대" : "푸시 켜짐")) : "🔕 푸시 꺼짐";
-}
-function pushSubsTitle(r) {
-  const on = r && r.devices > 0;
-  return on ? ("알림 켜짐 — " + r.devices + "대 기기로 받고 있어요") : "알림 꺼짐 — 이 사람은 아직 앱 알림을 켜지 않았어요";
-}
-/* 카드에 붙일 배지 — 아직 서버 응답이 없으면 숨긴 자리만 만들어 둡니다 */
-function pushBadgeHtml(m) {
-  const r = pushSubsFor(m);
-  const cls = r ? (r.devices > 0 ? "pushst on" : "pushst off") : "pushst";
-  const style = r ? "" : ' style="display:none"';
-  return '<span class="' + cls + '" data-pushfor="' + esc(m.uid) + '"' + style + '>' + (r ? pushSubsLabel(r) : "") + "</span>";
-}
-/* 이미 그려진 배지를 새 응답으로 다시 칠합니다(전체 다시 그리기 없이) */
-function paintPushBadges() {
-  const v = $("#view-team");
-  if (!v) return;
-  $$("[data-pushfor]", v).forEach(el => {
-    const m = memberOf(el.dataset.pushfor);
-    const r = m ? pushSubsFor(m) : null;
-    if (!r) return;
-    el.className = "pushst " + (r.devices > 0 ? "on" : "off");
-    el.textContent = pushSubsLabel(r);
-    el.title = pushSubsTitle(r);
-    el.style.display = "";
-  });
-}
-async function loadPushSubs(force) {
-  if (PUSH_SUBS_BUSY || S.mode !== "live") return;
-  if (!force && Date.now() - PUSH_SUBS_AT < PUSH_SUBS_TTL) return;
-  PUSH_SUBS_AT = Date.now();
-  PUSH_SUBS_BUSY = true;
-  let timer = null;
-  try {
-    let ctl = null;
-    try { ctl = new AbortController(); } catch (e) { ctl = null; }
-    if (ctl) timer = setTimeout(() => { try { ctl.abort(); } catch (e) {} }, 6000);
-    const r = await fetch(PUSH_WORKER + "/subscribers", {
-      headers: { "x-teamhub-key": PUSH_NOTIFY_KEY },
-      signal: ctl ? ctl.signal : undefined
-    });
-    if (!r.ok) return;
-    const j = await r.json().catch(() => null);
-    if (!j || !j.ok || !Array.isArray(j.items)) return;
-    pushSubsSet(j.items);
-    paintPushBadges();
-  } catch (e) {
-    /* 오프라인·서버 없음 — 배지 없이 그대로 */
-  } finally {
-    if (timer) clearTimeout(timer);
-    PUSH_SUBS_BUSY = false;
-  }
-}
-/* 내가 알림을 켰다·껐을 때는 바로 새로 물어봅니다 */
-function refreshPushSubs() { PUSH_SUBS_AT = 0; loadPushSubs(true); }
 /* 알림 설정 시트 */
 function openPushSheet() {
   const supported = pushSupported();
