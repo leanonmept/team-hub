@@ -1717,6 +1717,7 @@ mark.hl{background:#fff0ae;color:inherit;border-radius:3px;padding:0 1px;font-we
   font-size:calc(12.5px * var(--fs,1));line-height:1.74;color:var(--ink);letter-spacing:-.01em;
   white-space:pre-wrap;word-break:break-word;margin:0;
 }
+.ltcp-ai-body b{font-weight:800;color:#12327f}
 .ltcp-ai-srcs{display:flex;flex-wrap:wrap;gap:4px;margin-top:9px}
 .ltcp-ai-src{
   font-size:calc(9.5px * var(--fs,1));font-weight:750;color:#1f52cf;background:#fff;
@@ -11361,7 +11362,12 @@ window.addEventListener("error", e => { console.warn("window error:", e.message)
       '<b>AI 답변은 외부로 보내지 않았습니다.</b> 아래 검색 결과는 그대로 보실 수 있어요.</div>');
   }
   function renderAiAnswer(a) {
-    var body = esc(a.answer || '').replace(/\n{3,}/g, '\n\n').replace(/\n/g, '<br>');
+    /* 모델이 쓰는 **굵게** · `출처` 표기를 카드에 맞게 다듬습니다 */
+    var body = esc(a.answer || '')
+      .replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>')
+      .replace(/`([^`\n]+)`/g, '$1')
+      .replace(/\n{3,}/g, '\n\n')
+      .replace(/\n/g, '<br>');
     var srcs = (a.sources || []).filter(function (s) { return s && (s.source || s.title); });
     var chips = srcs.map(function (s) {
       var t = String(s.title || '');
