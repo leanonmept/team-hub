@@ -1698,6 +1698,61 @@ mark.hl{background:#fff0ae;color:inherit;border-radius:3px;padding:0 1px;font-we
   border-radius:10px;padding:6px 9px;margin-top:9px;
 }
 
+/* ✨ AI 답변 카드 — 팀허브 블루 톤 말풍선 (Cloudflare Worker → Gemini) */
+.ltcp-ai{margin:9px 0 3px}
+.ltcp-ai[hidden]{display:none !important}
+.ltcp-ai-card{
+  background:linear-gradient(157deg,#f7faff 0%,#edf3ff 100%);
+  border:1px solid #d7e4ff;border-radius:16px;padding:12px 13px 11px;
+  box-shadow:0 8px 22px -20px rgba(37,99,235,.8);
+}
+.ltcp-ai-head{display:flex;align-items:center;gap:6px;margin-bottom:8px}
+.ltcp-ai-spark{font-size:calc(13px * var(--fs,1));line-height:1}
+.ltcp-ai-title{font-size:calc(11.5px * var(--fs,1));font-weight:800;color:#17399b;letter-spacing:-.01em}
+.ltcp-ai-tag{
+  margin-left:auto;font-size:calc(9.5px * var(--fs,1));font-weight:800;color:#3d6ce0;
+  background:#fff;border:1px solid #d7e4ff;border-radius:999px;padding:2px 7px;letter-spacing:-.01em;
+}
+.ltcp-ai-body{
+  font-size:calc(12.5px * var(--fs,1));line-height:1.74;color:var(--ink);letter-spacing:-.01em;
+  white-space:pre-wrap;word-break:break-word;margin:0;
+}
+.ltcp-ai-srcs{display:flex;flex-wrap:wrap;gap:4px;margin-top:9px}
+.ltcp-ai-src{
+  font-size:calc(9.5px * var(--fs,1));font-weight:750;color:#1f52cf;background:#fff;
+  border:1px solid #d7e4ff;border-radius:7px;padding:2px 6px;letter-spacing:-.01em;max-width:100%;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.ltcp-ai-note{
+  display:flex;align-items:center;gap:4px;margin:9px 0 0;padding-top:8px;border-top:1px solid #e3ecff;
+  font-size:calc(9.5px * var(--fs,1));line-height:1.45;color:#7183a3;letter-spacing:-.01em;
+}
+.ltcp-ai-loading{display:flex;align-items:center;gap:8px;font-size:calc(12px * var(--fs,1));color:var(--ink2);line-height:1.6}
+.ltcp-ai-loading .sp{
+  width:14px;height:14px;flex:0 0 auto;border:2px solid #d7e4ff;border-top-color:var(--brand);border-radius:50%;
+  animation:ltcpSpin .7s linear infinite;
+}
+.ltcp-ai-cta{
+  display:flex;align-items:center;justify-content:center;gap:6px;width:100%;padding:10px 12px;
+  border-radius:13px;background:#ffffff;border:1px dashed #b9cffb;color:#1f52cf;
+  font-size:calc(12px * var(--fs,1));font-weight:800;letter-spacing:-.01em;
+}
+.ltcp-ai-cta:active{transform:scale(.99);background:var(--brand-soft)}
+.ltcp-ai-warn{
+  font-size:calc(12px * var(--fs,1));line-height:1.68;color:#7a4200;background:#fff8ec;
+  border:1px solid #ffe0b3;border-radius:12px;padding:10px 12px;letter-spacing:-.01em;
+}
+.ltcp-ai-warn b{font-weight:800;color:#5f3300}
+.ltcp-ai-err{
+  font-size:calc(11.5px * var(--fs,1));line-height:1.62;color:var(--ink2);background:#fff;
+  border:1px solid var(--line);border-radius:12px;padding:10px 12px;letter-spacing:-.01em;
+}
+.ltcp-ai-err button{
+  margin-top:8px;padding:7px 12px;border-radius:10px;background:var(--brand-soft);color:var(--brand-d);
+  border:1px solid #d7e4ff;font-size:calc(11.5px * var(--fs,1));font-weight:800;
+}
+.ltcp-ai-err button:active{transform:scale(.97)}
+
 .ltcp-empty{text-align:center;padding:34px 16px 10px;color:var(--ink3)}
 .ltcp-empty .big{font-size:28px;margin-bottom:8px}
 .ltcp-empty h3{margin:0 0 6px;font-size:calc(14px * var(--fs,1));color:var(--ink);font-weight:800;letter-spacing:-.02em}
@@ -2005,6 +2060,7 @@ try { var __fsv = localStorage.getItem("th.fontScale.v1"); if (__fsv === "1" || 
         <button class="reset" id="ltcReset" type="button" hidden>초기화</button>
       </div>
       <div id="ltcNote"></div>
+      <div id="ltcAi" class="ltcp-ai" aria-live="polite" hidden></div>
       <section id="ltcResults" class="ltcp-list" aria-live="polite"></section>
       <section id="ltcEmpty" class="ltcp-empty" hidden></section>
       <section id="ltcIntro" class="ltcp-intro"></section>
@@ -10977,7 +11033,7 @@ window.addEventListener("error", e => { console.warn("window error:", e.message)
   var D = null, entries = [], ready = false, loading = false;
   var el = {};
   ['ltcQ', 'ltcTabs', 'ltcChips', 'ltcCount', 'ltcResults', 'ltcEmpty', 'ltcBar', 'ltcIntro',
-    'ltcNote', 'ltcClear', 'ltcReset', 'ltcBody', 'ltcLoading', 'ltcErr', 'ltcRetry', 'ltcBack'
+    'ltcNote', 'ltcClear', 'ltcReset', 'ltcBody', 'ltcLoading', 'ltcErr', 'ltcRetry', 'ltcBack', 'ltcAi'
   ].forEach(function (id) { el[id] = document.getElementById(id); });
 
   /* ---------------- 공통 ------------- */
@@ -11247,6 +11303,151 @@ window.addEventListener("error", e => { console.warn("window error:", e.message)
     el.ltcIntro.hidden = false;
   }
 
+  /* ---------------- ✨ AI 답변 (Cloudflare Worker → Gemini) ----------------
+     · 검색 결과 상위 6개 조문만 Worker 로 보내고, 답변은 근거·출처와 함께 받습니다.
+     · Worker/키는 프론트에 없습니다(Worker Secret 에만 보관).
+     · 개인정보(주민번호·연락처·인정번호 등)가 보이면 외부로 보내지 않습니다.
+     · 실패해도 아래 로컬 검색(386건)은 그대로 동작합니다.
+     -------------------------------------------------------------------- */
+  var AI_WORKER = 'https://teamhub-ltc-ai.dudghks1210.workers.dev/ask';
+  var AI_CTX_MAX = 6, AI_TEXT_MAX = 2200, AI_TIMEOUT = 35000;
+  var AI_NOTE = '🔒 개인정보 입력 금지(외부 AI 연동) · 근거 검색 자료만 전송';
+  var aiCache = Object.create(null);   /* '질문|탭' → { answer, sources, model } */
+  var aiSeq = 0;
+
+  /* 개인정보 사전 차단 — 하나라도 걸리면 Worker/Gemini 로 절대 보내지 않습니다. */
+  var AI_PII = [
+    { why: '주민등록번호·외국인등록번호', re: /[0-9]{6}\s?-?\s?[0-9]{7}/ },
+    { why: '휴대전화번호', re: /(^|[^0-9])01[016789]\s?[-.]?\s?[0-9]{3,4}\s?[-.]?\s?[0-9]{4}([^0-9]|$)/ },
+    { why: '전화번호', re: /(^|[^0-9])0(2|[3-6][1-5])\s?[-.)]?\s?[0-9]{3,4}\s?[-.]?\s?[0-9]{4}([^0-9]|$)/ },
+    { why: '장기요양인정번호', re: /[Ll]\s?-?\s?[0-9]{9,11}([^0-9]|$)/ },
+    { why: '카드·계좌번호', re: /(^|[^0-9])[0-9]{4}\s?-\s?[0-9]{4}\s?-\s?[0-9]{4}\s?-\s?[0-9]{4}([^0-9]|$)/ }
+  ];
+  function piiHit(q) {
+    if (!q) return '';
+    for (var i = 0; i < AI_PII.length; i++) { if (AI_PII[i].re.test(q)) return AI_PII[i].why; }
+    return '';
+  }
+
+  function aiHead() {
+    return '<div class="ltcp-ai-head"><span class="ltcp-ai-spark" aria-hidden="true">✨</span>' +
+      '<span class="ltcp-ai-title">AI 답변</span><span class="ltcp-ai-tag">Gemini</span></div>';
+  }
+  function aiNote() {
+    return '<p class="ltcp-ai-note">' + AI_NOTE + '</p>';
+  }
+  function aiShow(inner) {
+    if (!el.ltcAi) return;
+    el.ltcAi.innerHTML = '<div class="ltcp-ai-card">' + inner + '</div>';
+    el.ltcAi.hidden = false;
+  }
+  function aiHide() {
+    if (!el.ltcAi) return;
+    el.ltcAi.hidden = true; el.ltcAi.innerHTML = '';
+  }
+
+  function renderAiCta() {
+    aiShow(aiHead() +
+      '<button class="ltcp-ai-cta" type="button" id="ltcAiGo">✨ AI 답변 보기</button>' + aiNote());
+  }
+  function renderAiLoading() {
+    aiShow(aiHead() +
+      '<div class="ltcp-ai-loading"><span class="sp"></span><span>근거 자료를 읽고 답을 정리하는 중…</span></div>' + aiNote());
+  }
+  function renderAiGuard(why) {
+    aiShow(aiHead() +
+      '<div class="ltcp-ai-warn">⚠️ <b>' + esc(why) + '</b>로 보이는 값이 입력에 있어요.<br>' +
+      '개인정보(주민번호·연락처·인정번호 등)를 빼고 일반 질문으로 입력해 주세요.<br>' +
+      '<b>AI 답변은 외부로 보내지 않았습니다.</b> 아래 검색 결과는 그대로 보실 수 있어요.</div>');
+  }
+  function renderAiAnswer(a) {
+    var body = esc(a.answer || '').replace(/\n{3,}/g, '\n\n').replace(/\n/g, '<br>');
+    var srcs = (a.sources || []).filter(function (s) { return s && (s.source || s.title); });
+    var chips = srcs.map(function (s) {
+      var t = String(s.title || '');
+      if (t.length > 22) t = t.slice(0, 22) + '…';
+      return '<span class="ltcp-ai-src" title="' + esc(s.title || '') + '">' +
+        esc(s.source || '') + (t ? ' · ' + esc(t) : '') + '</span>';
+    }).join('');
+    aiShow(aiHead() +
+      '<p class="ltcp-ai-body">' + body + '</p>' +
+      (chips ? '<div class="ltcp-ai-srcs">' + chips + '</div>' : '') + aiNote());
+  }
+  function renderAiError(msg) {
+    aiShow(aiHead() +
+      '<div class="ltcp-ai-err">' + esc(msg) +
+      '<br><button type="button" id="ltcAiRetry">다시 시도</button></div>' + aiNote());
+  }
+
+  function aiContexts() {
+    return state.items.slice(0, AI_CTX_MAX).map(function (e) {
+      return {
+        source: e.badge || SRC_LABEL[e.src] || '',
+        title: e.title || '',
+        text: String(e.text || '').slice(0, AI_TEXT_MAX)
+      };
+    });
+  }
+
+  function askAi(force) {
+    var q = state.q;
+    if (!q) return;
+    var pii = piiHit(q);
+    if (pii) { renderAiGuard(pii); return; }
+    var key = q + '|' + state.tab;
+    if (!force && aiCache[key]) { renderAiAnswer(aiCache[key]); return; }
+    var ctx = aiContexts();
+    if (!ctx.length) {
+      renderAiError('이 질문에 맞는 자료를 찾지 못해 AI 답변을 만들 근거가 없어요. 다른 말로 검색해 보세요.');
+      return;
+    }
+    var seq = ++aiSeq;
+    renderAiLoading();
+    var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    var timer = setTimeout(function () { try { if (ctrl) ctrl.abort(); } catch (e) {} }, AI_TIMEOUT);
+    fetch(AI_WORKER, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query: q, contexts: ctx }),
+      signal: ctrl ? ctrl.signal : undefined
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (d) {
+        return { status: r.status, d: d || {} };
+      });
+    }).then(function (res) {
+      clearTimeout(timer);
+      if (seq !== aiSeq) return;                 /* 더 새로운 질문이 있으면 버립니다 */
+      var d = res.d;
+      if (d.ok && d.answer) {
+        aiCache[key] = { answer: d.answer, sources: d.sources || [], model: d.model || '' };
+        renderAiAnswer(aiCache[key]);
+      } else if (res.status === 429 || d.error === 'rate_limit' || d.error === 'busy') {
+        renderAiError('지금 AI 응답이 몰려 있어요. 잠시 뒤 다시 시도해 주세요. 아래 검색 결과는 그대로 보실 수 있어요.');
+      } else {
+        renderAiError('AI 답변을 불러오지 못했어요. 아래 검색 결과를 이용해 주세요.');
+      }
+    }).catch(function () {
+      clearTimeout(timer);
+      if (seq !== aiSeq) return;
+      renderAiError('AI 서버에 연결하지 못했어요. 아래 검색 결과를 이용해 주세요.');
+    });
+  }
+
+  /* 검색이 바뀔 때마다 AI 영역을 상태에 맞게 다시 그립니다.
+     · 엔터·칩·바로 찾기(push=true) → 바로 답변 요청
+     · 입력 중 → '✨ AI 답변 보기' 버튼(원터치) */
+  function renderAi(push) {
+    if (!el.ltcAi) return;
+    if (!state.q) { aiHide(); return; }
+    var pii = piiHit(state.q);
+    if (pii) { renderAiGuard(pii); return; }
+    var key = state.q + '|' + state.tab;
+    if (aiCache[key]) { renderAiAnswer(aiCache[key]); return; }
+    if (push) { askAi(false); return; }
+    if (!state.items.length) { aiHide(); return; }
+    renderAiCta();
+  }
+
   /* ---------------- 흐름 ------------- */
   function run(push) {
     state.q = el.ltcQ.value.trim();
@@ -11258,6 +11459,7 @@ window.addEventListener("error", e => { console.warn("window error:", e.message)
       state.items = []; state.ex = null;
       el.ltcResults.innerHTML = ''; el.ltcResults.hidden = true;
       el.ltcEmpty.hidden = true; el.ltcCount.textContent = ''; el.ltcNote.innerHTML = '';
+      renderAi(false);
       renderIntro();
       return;
     }
@@ -11268,6 +11470,7 @@ window.addEventListener("error", e => { console.warn("window error:", e.message)
     renderExpandNote(r.ex);
     renderList();
     renderEmpty();
+    renderAi(push);
     if (push) addRecent(state.q);
   }
 
@@ -11299,6 +11502,8 @@ window.addEventListener("error", e => { console.warn("window error:", e.message)
   el.ltcBack.addEventListener('click', closePanel);
 
   panel.addEventListener('click', function (ev) {
+    if (ev.target.closest('#ltcAiGo')) { askAi(false); return; }
+    if (ev.target.closest('#ltcAiRetry')) { askAi(true); return; }
     var q = ev.target.closest('[data-q]');
     if (q && panel.contains(q)) {
       el.ltcQ.value = q.getAttribute('data-q');
