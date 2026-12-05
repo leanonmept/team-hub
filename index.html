@@ -251,8 +251,8 @@ input,textarea,select{outline:none}
 #scr-main{display:none}
 #scr-main.active{display:flex}
 .hdr{
-  /* 맨 위 헤더는 불투명 단색 — 흐릿하게(blur·반투명) 보이지 않게 */
-  padding:calc(12px + env(safe-area-inset-top,0px)) 18px 10px; background:#eef1f7;
+  /* 맨 위 헤더는 깨끗한 불투명 흰색 — 뒤 배경이 흐릿하게(blur·반투명) 비치지 않게 */
+  padding:calc(12px + env(safe-area-inset-top,0px)) 18px 10px; background:#ffffff;
   backdrop-filter:none; -webkit-backdrop-filter:none; border-bottom:1px solid rgba(20,26,36,.07);
   display:flex;align-items:center;gap:10px;flex-shrink:0;z-index:5;
 }
@@ -274,7 +274,8 @@ input,textarea,select{outline:none}
 /* 🔔 알림(웹 푸시) 버튼 — 켜져 있으면 파랗게 */
 .hdr-bell{
   width:34px;height:34px;border-radius:11px;flex-shrink:0;display:flex;align-items:center;justify-content:center;
-  color:#7b8698;background:#fff;border:1px solid rgba(20,26,36,.07);position:relative;
+  /* 헤더가 흰색이 되어도 버튼 윤곽이 보이도록 아주 옅은 회색 바탕 */
+  color:#7b8698;background:#f4f6fa;border:1px solid rgba(20,26,36,.06);position:relative;
 }
 .hdr-bell:active{transform:scale(.94)}
 .hdr-bell.on{color:#2f6bf6;background:#e9f0ff;border-color:#cfe0ff}
@@ -285,7 +286,7 @@ input,textarea,select{outline:none}
 /* 🔠 화면 글씨 크기 버튼 — 🔔 바로 왼쪽, 누를 때마다 기본 → 크게 → 더 크게 → 아주 크게 */
 .hdr-font{
   width:34px;height:34px;border-radius:11px;flex-shrink:0;display:flex;align-items:center;justify-content:center;
-  color:#7b8698;background:#fff;border:1px solid rgba(20,26,36,.07);
+  color:#7b8698;background:#f4f6fa;border:1px solid rgba(20,26,36,.06);
   font-size:13px;font-weight:800;letter-spacing:-.04em;line-height:1;padding:0 0 1px;
   white-space:nowrap;overflow:hidden;
 }
@@ -295,14 +296,8 @@ input,textarea,select{outline:none}
 .hdr-font.on{color:#2f6bf6;background:#e9f0ff;border-color:#cfe0ff}
 /* 폰 폭(390px)에서 로고·제목·연결 배지·버튼 2개·프로필이 줄바꿈 없이 한 줄에 들어가도록 간격만 살짝 조입니다 */
 @media (max-width:430px){
-  /* 🔍 검색 버튼이 늘어난 만큼 간격을 조금 줄여, 글씨를 아주 크게 해도 팀 이름이 잘리지 않게 */
-  .hdr{gap:3px;padding-left:14px;padding-right:14px}
-  .hdr .avatar{width:34px;height:34px}
-  .hdr .badge{padding:2px 5px}
-  .hdr .hdr-txt b{letter-spacing:-.045em}
-  /* 글씨를 키워도 팀 이름이 잘리지 않도록, 상태 배지 글씨는 기본 크기로 둡니다 */
-  html[data-fs="2"] .hdr .badge,
-  html[data-fs="3"] .hdr .badge{font-size:10.5px}
+  .hdr{gap:6px;padding-left:16px;padding-right:16px}
+  .hdr .badge{padding:2px 6px}
 }
 /* 알림 설정 시트 */
 .push-st{display:flex;gap:12px;align-items:center;padding:14px;border-radius:14px;background:#f7f9fd;border:1px solid var(--line);margin-bottom:12px}
@@ -1480,16 +1475,28 @@ mark.hl{background:#fff0ae;color:inherit;border-radius:3px;padding:0 1px;font-we
 .fseg button:active{transform:scale(.985)}
 /* =====================================================================
    🔍 장기요양 검색 — 팀허브에 내장한 2026 이용안내·법령·고시 검색 패널
-   · 상단 헤더 🔍 버튼 또는 팀원관리 ⚙️ 관리의 항목으로 엽니다.
+   · 우측 하단 플로팅 버튼(💬) 또는 팀원관리 ⚙️ 관리의 항목으로 엽니다.
    · 글씨 크기는 앱의 화면 글씨 배율(--fs)을 그대로 따릅니다.
    ===================================================================== */
-.hdr-search{
-  width:34px;height:34px;border-radius:11px;flex-shrink:0;
-  display:flex;align-items:center;justify-content:center;
-  color:#7b8698;background:#fff;border:1px solid rgba(20,26,36,.07);
+/* =====================================================================
+   💬 우측 하단 플로팅 검색 버튼 — 챗봇에게 물어보는 느낌의 원형 버튼
+   · 탭바 바로 위(app 프레임 안) 우측 하단에 떠 있고, 누르면 장기요양 검색 패널이 열립니다.
+   · 검색 패널·시트(공지 작성·프로필·알림 등)·사진 전체화면이 열려 있거나,
+     대화 탭(입력창 자리)에서는 겹치지 않도록 숨깁니다.
+   ===================================================================== */
+.ltc-fab{
+  position:absolute; right:16px; bottom:calc(64px + env(safe-area-inset-bottom,0px) + 14px);
+  z-index:9; width:54px; height:54px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  background:linear-gradient(155deg,#2f6bf6 0%,#22408f 58%,#16305a 100%);
+  color:#fff;
+  box-shadow:0 10px 22px -10px rgba(22,48,90,.7), 0 3px 8px -3px rgba(22,48,90,.32), inset 0 1px 0 rgba(255,255,255,.18);
+  transition:transform .14s ease;
 }
-.hdr-search:active{transform:scale(.94)}
-.hdr-search svg{width:18px;height:18px;display:block;flex-shrink:0}
+.ltc-fab.hidden{display:none !important}
+.ltc-fab:active{transform:scale(.93)}
+.ltc-fab svg{width:25px;height:25px;display:block;flex-shrink:0}
+.ltc-fab:focus-visible{outline:2px solid #2f6bf6;outline-offset:3px}
 
 .ltcp [hidden]{display:none !important}
 .ltcp{position:fixed;inset:0;z-index:150;display:flex;justify-content:center;background:#f6f7f9}
@@ -1831,9 +1838,6 @@ try { var __fsv = localStorage.getItem("th.fontScale.v1"); if (__fsv === "1" || 
         <span id="hdrSub">행정지원팀</span>
       </div>
       <span class="badge" id="modeBadge">미리보기 모드</span>
-      <button id="btnLtc" class="hdr-search" aria-label="장기요양 검색" title="장기요양 검색" type="button">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20.5 20.5"/></svg>
-      </button>
       <button id="btnFont" class="hdr-font" aria-label="화면 글씨 크기" title="화면 글씨: 기본" type="button">가</button>
       <button id="btnBell" class="hdr-bell" aria-label="알림 설정" type="button">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8.6a6 6 0 1 0-12 0c0 4.3-1.6 5.6-2.2 6.1-.2.2 0 .8.4.8h15.6c.4 0 .6-.6.4-.8-.6-.5-2.2-1.8-2.2-6.1z"/><path d="M9.6 19a2.5 2.5 0 0 0 4.8 0"/></svg>
@@ -1888,6 +1892,16 @@ try { var __fsv = localStorage.getItem("th.fontScale.v1"); if (__fsv === "1" || 
         <span class="dotn hidden" id="dotChat">0</span>
       </button>
     </nav>
+
+    <!-- 💬 우측 하단 플로팅 검색 버튼 — 누르면 장기요양 검색 패널이 열립니다 -->
+    <button id="ltcFab" class="ltc-fab" type="button" aria-label="장기요양 검색 열기" title="장기요양 검색">
+      <!-- 말풍선 안에 돋보기 — 챗봇에게 물어보는 느낌 -->
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 11.2a8.2 8.2 0 0 1-11.8 7.35L3.3 20.3l1.7-4.8A8.2 8.2 0 1 1 21 11.2z"/>
+        <circle cx="11.1" cy="10.2" r="2.1"/>
+        <path d="m12.7 11.8 1.3 1.3"/>
+      </svg>
+    </button>
   </main>
 </div>
 
@@ -11257,16 +11271,54 @@ window.addEventListener("error", e => { console.warn("window error:", e.message)
   });
 
   /* ---------------- 열기/닫기 + 데이터 지연 로드 ------------- */
+  /* 💬 우측 하단 플로팅 버튼 — 검색 패널·시트·사진 전체화면이 열려 있거나
+     대화 탭(입력창 자리)・로그인 화면에서는 자리에서 비켜납니다. */
+  var fab = document.getElementById('ltcFab');
+  function fabHide() {
+    try {
+      if (!panel.hidden) return true;                                  /* 검색 패널이 열려 있음 */
+      var layer = document.getElementById('layer');
+      if (layer && layer.children.length) return true;                 /* 시트·공지 작성·프로필·알림 등 */
+      var main = document.getElementById('scr-main');
+      if (main && !main.classList.contains('active')) return true;     /* 로그인·승인 대기 화면 */
+      if (typeof S !== 'undefined' && S && S.tab === 'chat') return true;  /* 대화 탭: 입력창 자리 */
+    } catch (e) {}
+    return false;
+  }
+  function syncFab() {
+    if (!fab) return;
+    fab.classList.toggle('hidden', fabHide());
+  }
+  syncFab();
+  /* 시트 열기/닫기・탭 이동・로그인 후 화면 전환 때마다 다시 맞춥니다 */
+  ['openSheet', 'closeSheet', 'setTab', 'renderCurrent'].forEach(function (n) {
+    var f = window[n];
+    if (typeof f !== 'function') return;
+    window[n] = function () {
+      var r = f.apply(this, arguments);
+      try { syncFab(); } catch (e) {}
+      return r;
+    };
+  });
+  try {
+    var mainEl = document.getElementById('scr-main');
+    if (mainEl && window.MutationObserver) {
+      new MutationObserver(syncFab).observe(mainEl, { attributes: true, attributeFilter: ['class'] });
+    }
+  } catch (e) {}
+
   function openPanel() {
     if (!panel.hidden) return;
     panel.hidden = false;
     panel.setAttribute('aria-hidden', 'false');
+    syncFab();
     if (!ready && !loading) loadData(false);
   }
   function closePanel() {
     if (panel.hidden) return;
     panel.hidden = true;
     panel.setAttribute('aria-hidden', 'true');
+    syncFab();
     try { el.ltcQ.blur(); } catch (e) {}
   }
   function loadData(retry) {
@@ -11313,8 +11365,8 @@ window.addEventListener("error", e => { console.warn("window error:", e.message)
 
   /* ---------------- 진입점 ------------- */
   function bindEntry() {
-    var hb = document.getElementById('btnLtc');
-    if (hb) hb.addEventListener('click', openPanel);
+    /* 우측 하단 플로팅 버튼(💬) — 헤더의 🔍 버튼을 걷어내고 이쪽으로 옮겼습니다 */
+    if (fab) fab.addEventListener('click', openPanel);
     /* 팀원관리 ⚙️ 관리의 ‘🔍 장기요양 검색’ — 목록은 그릴 때마다 새로 만들어지므로 위임 처리 */
     document.addEventListener('click', function (ev) {
       var b = ev.target && ev.target.closest ? ev.target.closest('#setLtc') : null;
