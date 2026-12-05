@@ -11,10 +11,14 @@
    · 그 밖의 Firebase API·기상청 API·카카오 등 외부 주소는 절대 건드리지 않습니다(그대로 네트워크).
    · SW 로직이나 캐시 목록을 바꾸면 SW_VERSION 을 올려 주세요.
    ===================================================================== */
-const SW_VERSION = "th-2026-12-01-7";
+const SW_VERSION = "th-2026-12-05-1";
 const CACHE = "teamhub-" + SW_VERSION;
 const SCOPE_PATH = new URL(self.registration.scope).pathname;   /* 예: /team-hub/ */
 const SHELL_INDEX = new URL("./index.html", self.location.href).href;
+/* 파일 목록(SHELL)은 앱 첫 화면이 바로 뜨는 데 필요한 것만 담습니다.
+   🔍 장기요양 검색 데이터(./ltc-data.js, 약 600KB)는 검색 화면을 처음 열 때 받아
+   handleAsset()의 런타임 캐시에 들어갑니다 — 첫 화면 로딩을 무겁게 하지 않으려고
+   일부러 설치 때 미리 받지 않고, 한 번 열면 그 뒤로는 오프라인에서도 뜹니다. */
 const SHELL = [
   "./",
   "./index.html",
