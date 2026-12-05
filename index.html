@@ -295,8 +295,14 @@ input,textarea,select{outline:none}
 .hdr-font.on{color:#2f6bf6;background:#e9f0ff;border-color:#cfe0ff}
 /* 폰 폭(390px)에서 로고·제목·연결 배지·버튼 2개·프로필이 줄바꿈 없이 한 줄에 들어가도록 간격만 살짝 조입니다 */
 @media (max-width:430px){
-  .hdr{gap:6px;padding-left:16px;padding-right:16px}
-  .hdr .badge{padding:2px 6px}
+  /* 🔍 검색 버튼이 늘어난 만큼 간격을 조금 줄여, 글씨를 아주 크게 해도 팀 이름이 잘리지 않게 */
+  .hdr{gap:3px;padding-left:14px;padding-right:14px}
+  .hdr .avatar{width:34px;height:34px}
+  .hdr .badge{padding:2px 5px}
+  .hdr .hdr-txt b{letter-spacing:-.045em}
+  /* 글씨를 키워도 팀 이름이 잘리지 않도록, 상태 배지 글씨는 기본 크기로 둡니다 */
+  html[data-fs="2"] .hdr .badge,
+  html[data-fs="3"] .hdr .badge{font-size:10.5px}
 }
 /* 알림 설정 시트 */
 .push-st{display:flex;gap:12px;align-items:center;padding:14px;border-radius:14px;background:#f7f9fd;border:1px solid var(--line);margin-bottom:12px}
@@ -1472,6 +1478,219 @@ mark.hl{background:#fff0ae;color:inherit;border-radius:3px;padding:0 1px;font-we
 .fseg.four button{flex:1 1 calc(50% - 2px);font-size:calc(12px * var(--fs,1))}
 .fseg button.on{background:#fff;color:var(--ink);font-weight:800;box-shadow:0 1px 3px rgba(20,26,36,.13)}
 .fseg button:active{transform:scale(.985)}
+/* =====================================================================
+   🔍 장기요양 검색 — 팀허브에 내장한 2026 이용안내·법령·고시 검색 패널
+   · 상단 헤더 🔍 버튼 또는 팀원관리 ⚙️ 관리의 항목으로 엽니다.
+   · 글씨 크기는 앱의 화면 글씨 배율(--fs)을 그대로 따릅니다.
+   ===================================================================== */
+.hdr-search{
+  width:34px;height:34px;border-radius:11px;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+  color:#7b8698;background:#fff;border:1px solid rgba(20,26,36,.07);
+}
+.hdr-search:active{transform:scale(.94)}
+.hdr-search svg{width:18px;height:18px;display:block;flex-shrink:0}
+
+.ltcp [hidden]{display:none !important}
+.ltcp{position:fixed;inset:0;z-index:150;display:flex;justify-content:center;background:#f6f7f9}
+.ltcp[hidden]{display:none !important}
+.ltcp-frame{
+  width:100%;max-width:460px;height:100dvh;display:flex;flex-direction:column;
+  background:#f6f7f9;overflow:hidden;position:relative;
+}
+.ltcp-head{
+  flex:0 0 auto;position:relative;z-index:3;background:rgba(255,255,255,.97);
+  border-bottom:1px solid #e7eaf0;
+  padding:calc(8px + env(safe-area-inset-top,0px)) 14px 0;
+}
+.ltcp-top{display:flex;align-items:center;gap:9px;margin-bottom:9px}
+.ltcp-back{
+  width:34px;height:34px;border-radius:11px;flex:0 0 auto;display:grid;place-items:center;
+  background:#f2f4f8;border:1px solid #e4e8ef;color:#21324f;
+  font-size:17px;line-height:1;padding:0 0 2px;
+}
+.ltcp-back:active{transform:scale(.94)}
+.ltcp-titles{flex:1;min-width:0}
+.ltcp-titles h1{
+  margin:0;font-size:calc(16px * var(--fs,1));line-height:1.2;font-weight:800;
+  letter-spacing:-.03em;color:#0e1f3c;
+}
+.ltcp-titles p{
+  margin:2px 0 0;font-size:calc(10.5px * var(--fs,1));color:#6b7383;letter-spacing:-.01em;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.ltcp-year{
+  flex:0 0 auto;font-size:calc(10px * var(--fs,1));font-weight:800;color:#0e1f3c;
+  border:1px solid #d7dee9;background:#f4f7fb;border-radius:999px;padding:3px 8px;letter-spacing:.02em;
+}
+.ltcp-searchbox{
+  display:flex;align-items:center;background:#f2f4f8;border:1px solid #e4e8ef;
+  border-radius:13px;padding:0 8px 0 10px;height:calc(44px * var(--fs,1));transition:.15s;
+}
+.ltcp-searchbox:focus-within{background:#fff;border-color:#b9c6da;box-shadow:0 0 0 3px rgba(22,48,90,.07)}
+.ltcp-searchbox > svg{width:17px;height:17px;flex:0 0 auto;color:#8b95a6}
+.ltcp-searchbox input{
+  flex:1;min-width:0;border:0;background:none;outline:none;
+  font-size:calc(15px * var(--fs,1));padding:0 8px;color:#151a22;letter-spacing:-.02em;
+  -webkit-appearance:none;appearance:none;
+}
+.ltcp-searchbox input::placeholder{color:#9aa3b2;font-size:calc(13.5px * var(--fs,1))}
+.ltcp-searchbox input::-webkit-search-cancel-button,
+.ltcp-searchbox input::-webkit-search-decoration{-webkit-appearance:none;appearance:none;display:none}
+.ltcp-clear{
+  width:25px;height:25px;border-radius:50%;background:#dde3ec;color:#5c6577;
+  font-size:13px;line-height:1;display:grid;place-items:center;flex:0 0 auto;
+}
+.ltcp-tabs{display:flex;gap:6px;overflow-x:auto;padding:9px 0 9px;scrollbar-width:none}
+.ltcp-tabs::-webkit-scrollbar{display:none}
+.ltcp-tab{
+  flex:0 0 auto;white-space:nowrap;font-size:calc(12px * var(--fs,1));font-weight:700;
+  letter-spacing:-.01em;color:#68707f;background:#f3f5f9;border:1px solid transparent;
+  border-radius:999px;padding:6px 11px;transition:.14s;
+}
+.ltcp-tab[aria-selected="true"]{background:#0e1f3c;color:#fff;border-color:#0e1f3c}
+.ltcp-tab .n{font-weight:600;opacity:.62;margin-left:3px;font-size:calc(10.5px * var(--fs,1))}
+
+.ltcp-body{
+  flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;
+  padding:0 14px calc(22px + env(safe-area-inset-bottom,0px));
+}
+.ltcp-chips{display:flex;gap:7px;overflow-x:auto;padding:11px 0 4px;scrollbar-width:none}
+.ltcp-chips::-webkit-scrollbar{display:none}
+.ltcp-chip{
+  flex:0 0 auto;white-space:nowrap;font-size:calc(12px * var(--fs,1));font-weight:600;color:#16305a;
+  background:#fff;border:1px solid #dfe5ee;border-radius:999px;padding:7px 12px;letter-spacing:-.01em;
+}
+.ltcp-chip:active{background:#eef2f8}
+.ltcp-bar{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:8px 2px 2px;min-height:18px}
+.ltcp-bar[hidden]{display:none !important}
+.ltcp-bar .count{font-size:calc(11.5px * var(--fs,1));color:#6b7383;letter-spacing:-.01em}
+.ltcp-bar .count b{color:#0e1f3c;font-weight:800}
+.ltcp-bar .reset{font-size:calc(11.5px * var(--fs,1));color:#98a0ad;font-weight:600;padding:2px 4px}
+.ltcp-note{
+  font-size:calc(11px * var(--fs,1));color:#7a6a2f;background:#fdf8e3;border:1px solid #f2e9c4;
+  border-radius:10px;padding:7px 10px;margin:6px 0 2px;line-height:1.45;letter-spacing:-.01em;
+}
+.ltcp-note b{font-weight:800}
+
+.ltcp-list{display:flex;flex-direction:column;gap:9px;padding:8px 0 4px}
+.ltcp-card{
+  background:#fff;border:1px solid #e7eaf0;border-radius:16px;
+  box-shadow:0 1px 2px rgba(16,24,40,.03);overflow:hidden;
+}
+.ltcp-card-head{display:block;width:100%;text-align:left;padding:12px 13px 0}
+.ltcp-badge{
+  display:inline-flex;align-items:center;gap:4px;max-width:100%;
+  font-size:calc(10px * var(--fs,1));font-weight:800;letter-spacing:-.01em;
+  padding:3px 8px;border-radius:6px;margin-bottom:6px;
+}
+.ltcp-b-guide{background:#eef6f4;color:#0d6a5f}
+.ltcp-b-act{background:#eef1f8;color:#22406e}
+.ltcp-b-decree{background:#f1eff9;color:#4a3a86}
+.ltcp-b-rule{background:#eff5ef;color:#33603a}
+.ltcp-b-notice{background:#fdf1ec;color:#8a4522}
+.ltcp-b-goods{background:#f7f0f7;color:#6f3a6b}
+.ltcp-card h2{
+  margin:0;font-size:calc(14px * var(--fs,1));line-height:1.42;letter-spacing:-.02em;font-weight:750;color:#111826;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word;
+}
+.ltcp-card.open h2{-webkit-line-clamp:unset;display:block}
+.ltcp-snippet{
+  margin:6px 13px 11px;font-size:calc(12px * var(--fs,1));line-height:1.62;color:#4d5563;letter-spacing:-.01em;
+  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;
+  white-space:pre-wrap;word-break:break-word;
+}
+.ltcp-card.open .ltcp-snippet{display:none}
+.ltcp-mark-t{background:#fff3c4;color:#5b4a00;border-radius:3px;padding:0 1px;font-weight:700}
+.ltcp-foot{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  border-top:1px solid #f0f2f6;padding:8px 10px 8px 13px;
+}
+.ltcp-foot .hint{font-size:calc(10px * var(--fs,1));color:#98a0ad;letter-spacing:-.01em}
+.ltcp-toggle{
+  display:inline-flex;align-items:center;gap:4px;font-size:calc(11.5px * var(--fs,1));font-weight:700;color:#16305a;
+  padding:5px 9px;border-radius:9px;background:#f4f6fa;
+}
+.ltcp-toggle .chev{transition:.18s;display:inline-block;font-size:10px}
+.ltcp-card.open .ltcp-toggle .chev{transform:rotate(180deg)}
+.ltcp-full{padding:0 13px 13px;border-top:1px solid #f0f2f6}
+.ltcp-full[hidden]{display:none !important}
+.ltcp-fulltext{
+  font-size:calc(12.5px * var(--fs,1));line-height:1.72;color:#2c333f;white-space:pre-wrap;word-break:break-word;
+  letter-spacing:-.01em;padding-top:11px;margin:0;
+}
+.ltcp-tbl-wrap{margin:10px -4px 2px;overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}
+.ltcp-tbl-title{font-size:calc(11px * var(--fs,1));font-weight:800;color:#0e1f3c;margin:12px 2px 5px;letter-spacing:-.01em}
+.ltcp-tbl-wrap table{border-collapse:collapse;font-size:calc(11px * var(--fs,1));min-width:100%;background:#fff}
+.ltcp-tbl-wrap th,.ltcp-tbl-wrap td{
+  border:1px solid #e4e8ef;padding:5px 7px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;
+}
+.ltcp-tbl-wrap th{background:#f4f7fb;color:#3d4a5e;font-weight:700;text-align:center;font-size:calc(10.5px * var(--fs,1))}
+.ltcp-tbl-wrap td:first-child,.ltcp-tbl-wrap th:first-child{
+  text-align:left;white-space:normal;min-width:86px;font-weight:650;color:#2b3444;
+}
+.ltcp-tbl-wrap tbody tr:nth-child(even) td{background:#fbfcfe}
+.ltcp-tbl-note{font-size:calc(10.5px * var(--fs,1));color:#7b8494;margin:6px 2px 0;line-height:1.5}
+.ltcp-tbl-hint{font-size:calc(10px * var(--fs,1));color:#a3abb9;margin:5px 2px 0;letter-spacing:-.01em}
+.ltcp-tbl-wrap .tr-more td{padding:0 !important;background:#fafbfd !important;text-align:center !important}
+.ltcp-tbl-more{width:100%;padding:9px 8px;font-size:calc(11.5px * var(--fs,1));font-weight:700;color:#16305a;letter-spacing:-.01em}
+.ltcp-src-link{
+  display:inline-flex;align-items:center;gap:5px;margin-top:12px;text-decoration:none;
+  font-size:calc(11.5px * var(--fs,1));font-weight:700;color:#16305a;background:#f2f5fa;
+  border:1px solid #e1e7f0;padding:8px 12px;border-radius:10px;
+}
+.ltcp-img-note{
+  font-size:calc(10.5px * var(--fs,1));color:#8a6a22;background:#fdf8e6;border:1px solid #f0e6c2;
+  border-radius:8px;padding:6px 9px;margin-top:9px;
+}
+
+.ltcp-empty{text-align:center;padding:34px 16px 10px;color:#6b7383}
+.ltcp-empty .big{font-size:28px;margin-bottom:8px}
+.ltcp-empty h3{margin:0 0 6px;font-size:calc(14px * var(--fs,1));color:#2a3242;font-weight:800;letter-spacing:-.02em}
+.ltcp-empty p{margin:0;font-size:calc(12px * var(--fs,1));line-height:1.6}
+.ltcp-empty .sugs{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:14px}
+.ltcp-intro{margin:6px 0 0}
+.ltcp-intro h2{
+  font-size:calc(11.5px * var(--fs,1));color:#98a0ad;font-weight:700;letter-spacing:.01em;margin:14px 2px 8px;
+}
+.ltcp-quick{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ltcp-quick button{
+  text-align:left;background:#fff;border:1px solid #e7eaf0;border-radius:13px;padding:11px 12px;
+  box-shadow:0 1px 2px rgba(16,24,40,.03);
+}
+.ltcp-quick .q-badge{font-size:calc(9.5px * var(--fs,1));font-weight:800;color:#98a0ad}
+.ltcp-quick .q-t{
+  display:block;font-size:calc(12.5px * var(--fs,1));font-weight:750;color:#151d2b;margin-top:3px;
+  letter-spacing:-.02em;line-height:1.35;
+}
+.ltcp-recent{display:flex;flex-wrap:wrap;gap:6px}
+.ltcp-recent button{
+  font-size:calc(12px * var(--fs,1));color:#4b5464;background:#fff;border:1px solid #e7eaf0;
+  border-radius:999px;padding:6px 11px;
+}
+.ltcp-footsrc{
+  margin:22px 0 0;padding:14px 2px 0;border-top:1px solid #e7eaf0;
+  font-size:calc(10px * var(--fs,1));line-height:1.65;color:#8b93a1;
+}
+.ltcp-footsrc b{color:#68707f;font-weight:700}
+.ltcp-footsrc p{margin:0 0 3px}
+
+.ltcp-loading{display:flex;flex-direction:column;align-items:center;gap:10px;padding:44px 10px;color:#6b7383}
+.ltcp-loading .sp{
+  width:20px;height:20px;border:2px solid #d8dfec;border-top-color:#2f6bf6;border-radius:50%;
+  animation:ltcpSpin .7s linear infinite;
+}
+@keyframes ltcpSpin{to{transform:rotate(360deg)}}
+.ltcp-loading p{margin:0;font-size:calc(12px * var(--fs,1));line-height:1.6;text-align:center}
+.ltcp-err{display:flex;flex-direction:column;align-items:center;gap:10px;padding:38px 12px;text-align:center;color:#6b7383}
+.ltcp-err p{margin:0;font-size:calc(12px * var(--fs,1));line-height:1.6}
+.ltcp-err button{
+  margin-top:4px;padding:9px 16px;border-radius:11px;background:#2f6bf6;color:#fff;
+  font-size:calc(12.5px * var(--fs,1));font-weight:700;
+}
+@media (max-width:359px){
+  .ltcp-quick{grid-template-columns:1fr}
+}
 </style>
 <script>
 /* 화면 글씨 크기 — 첫 화면이 그려지기 전에 저장된 단계를 먼저 적용(깜빡임 없음) */
@@ -1612,6 +1831,9 @@ try { var __fsv = localStorage.getItem("th.fontScale.v1"); if (__fsv === "1" || 
         <span id="hdrSub">행정지원팀</span>
       </div>
       <span class="badge" id="modeBadge">미리보기 모드</span>
+      <button id="btnLtc" class="hdr-search" aria-label="장기요양 검색" title="장기요양 검색" type="button">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20.5 20.5"/></svg>
+      </button>
       <button id="btnFont" class="hdr-font" aria-label="화면 글씨 크기" title="화면 글씨: 기본" type="button">가</button>
       <button id="btnBell" class="hdr-bell" aria-label="알림 설정" type="button">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8.6a6 6 0 1 0-12 0c0 4.3-1.6 5.6-2.2 6.1-.2.2 0 .8.4.8h15.6c.4 0 .6-.6.4-.8-.6-.5-2.2-1.8-2.2-6.1z"/><path d="M9.6 19a2.5 2.5 0 0 0 4.8 0"/></svg>
@@ -1668,6 +1890,59 @@ try { var __fsv = localStorage.getItem("th.fontScale.v1"); if (__fsv === "1" || 
     </nav>
   </main>
 </div>
+
+<!-- ================= 🔍 장기요양 검색 (팀허브 내장 패널) ================= -->
+<section class="ltcp" id="ltcPanel" hidden aria-hidden="true" aria-label="장기요양 검색">
+  <div class="ltcp-frame">
+    <header class="ltcp-head">
+      <div class="ltcp-top">
+        <button class="ltcp-back" id="ltcBack" type="button" aria-label="검색 닫기">←</button>
+        <div class="ltcp-titles">
+          <h1>장기요양 검색</h1>
+          <p>2026 이용안내 · 법령 · 고시</p>
+        </div>
+        <span class="ltcp-year">2026</span>
+      </div>
+      <div class="ltcp-searchbox">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <circle cx="10.5" cy="10.5" r="6.5"></circle><path d="M15.5 15.5 20.5 20.5"></path>
+        </svg>
+        <input id="ltcQ" type="search" inputmode="search" autocomplete="off" spellcheck="false"
+               enterkeyhint="search" aria-label="검색어"
+               placeholder="엄마 돌봄, 돈 얼마, 지팡이…">
+        <button class="ltcp-clear" id="ltcClear" type="button" aria-label="검색어 지우기" hidden>✕</button>
+      </div>
+      <nav class="ltcp-tabs" id="ltcTabs" role="tablist" aria-label="자료 분류"></nav>
+    </header>
+
+    <div class="ltcp-body" id="ltcBody">
+      <div class="ltcp-loading" id="ltcLoading">
+        <div class="sp"></div>
+        <p>자료를 불러오는 중이에요…<br>처음 한 번만 받아 두면 다음부터는 바로 뜹니다.</p>
+      </div>
+      <div class="ltcp-err" id="ltcErr" hidden>
+        <div style="font-size:26px">📡</div>
+        <p>자료를 받지 못했어요.<br>연결을 확인하고 다시 시도해 주세요.</p>
+        <button type="button" id="ltcRetry">다시 시도</button>
+      </div>
+      <div class="ltcp-chips" id="ltcChips" aria-label="자주 찾는 실무"></div>
+      <div class="ltcp-bar" id="ltcBar" hidden>
+        <span class="count" id="ltcCount"></span>
+        <button class="reset" id="ltcReset" type="button" hidden>초기화</button>
+      </div>
+      <div id="ltcNote"></div>
+      <section id="ltcResults" class="ltcp-list" aria-live="polite"></section>
+      <section id="ltcEmpty" class="ltcp-empty" hidden></section>
+      <section id="ltcIntro" class="ltcp-intro"></section>
+      <footer class="ltcp-footsrc">
+        <p><b>출처</b> · 2026 장기요양급여 이용 안내(국민건강보험공단, 2026.1.1. 기준, 44쪽)</p>
+        <p>노인장기요양보험법(법률 제21690호, 2026.11.27. 시행) · 시행령(2026.5.12. 시행) · 시행규칙(2025.12.12. 시행)</p>
+        <p>장기요양급여 제공기준 및 급여비용 산정방법 등에 관한 고시(보건복지부 고시 제2026-189호, 2026.10.1. 시행) · 복지용구 급여범위 및 급여기준 등에 관한 고시(2026.1.20. 시행)</p>
+        <p style="margin-top:6px">법령·고시 원문은 국가법령정보센터에서 확인하세요. 참고용이며 최종 판단은 원문과 공단 안내를 따릅니다.</p>
+      </footer>
+    </div>
+  </div>
+</section>
 
 <div id="layer"></div>
 <div class="toast" id="toast"></div>
@@ -8791,6 +9066,8 @@ function renderTeam() {
     '<button class="set-item" id="setFb"><div class="si"><b>Firebase 연결 설정</b><p>' +
       (S.mode === "live" ? "연결됨 · " + esc(S.cfg.projectId || "") : "미리보기 모드 — 실제 팀과 함께 쓰려면 연결하세요") + "</p></div>" +
       '<span class="badge ' + (S.mode === "live" ? "live" : "") + '">' + (S.mode === "live" ? "LIVE" : "DEMO") + "</span></button>" +
+    '<button class="set-item" id="setLtc"><div class="si"><b>🔍 장기요양 검색</b><p>2026 이용안내 · 법령 · 고시 386건 바로 찾기</p></div>' +
+      '<span style="font-size:calc(11.5px * var(--fs,1));font-weight:800;color:var(--brand-d)">열기</span></button>' +
     '<button class="set-item" id="setGuide"><div class="si"><b>사용 안내</b><p>승인 흐름 · 당직 운영 · 사진 압축 방식</p></div></button>' +
     (adminOn
       ? '<button class="set-item" id="setTeam"><div class="si"><b>팀 이름</b><p>' + esc(S.team) + '</p></div>' +
@@ -10594,6 +10871,462 @@ async function boot() {
 
 document.addEventListener("DOMContentLoaded", boot);
 window.addEventListener("error", e => { console.warn("window error:", e.message); });
+</script>
+<script>
+/* =====================================================================
+   🔍 장기요양 검색 — 2026 이용안내(44쪽)·노인장기요양보험법·시행령·시행규칙
+   ·제공기준 고시·복지용구 고시 386건을 팀허브 화면 안에서 그대로 검색합니다.
+   · ltc-data.js(약 600KB)는 이 패널을 처음 열 때 한 번만 받아 오고,
+     서비스 워커가 캐시해 두어 다음부터는 오프라인에서도 바로 뜹니다.
+     (앱 첫 화면 로딩에는 영향이 없도록 index.html 인라인 데이터로 넣지 않았습니다)
+   ===================================================================== */
+(function () {
+  'use strict';
+
+  var panel = document.getElementById('ltcPanel');
+  if (!panel) return;
+
+  var SRC_LABEL = {
+    guide: '2026 이용안내', act: '노인장기요양보험법', decree: '시행령',
+    rule: '시행규칙', notice: '제공기준·산정 고시', goods: '복지용구 고시'
+  };
+  var SRC_ORDER = { guide: 0, act: 1, decree: 2, rule: 3, notice: 4, goods: 5 };
+  var TABS = [
+    { id: 'all', label: '전체' },
+    { id: 'guide', label: '이용안내' },
+    { id: 'law', label: '법령' },
+    { id: 'notice', label: '고시' }
+  ];
+  var PAGE_SIZE = 30;
+  var RECENT_KEY = 'th.ltc.recent.v1';
+
+  var D = null, entries = [], ready = false, loading = false;
+  var el = {};
+  ['ltcQ', 'ltcTabs', 'ltcChips', 'ltcCount', 'ltcResults', 'ltcEmpty', 'ltcBar', 'ltcIntro',
+    'ltcNote', 'ltcClear', 'ltcReset', 'ltcBody', 'ltcLoading', 'ltcErr', 'ltcRetry', 'ltcBack'
+  ].forEach(function (id) { el[id] = document.getElementById(id); });
+
+  /* ---------------- 공통 ------------- */
+  function norm(s) {
+    return String(s || '').toLowerCase()
+      .replace(/,/g, '')
+      .replace(/[\u3000\s]+/g, '')
+      .replace(/[·ㆍ・•]/g, '')
+      .replace(/[()\[\]{}"'`'“”‘’<>《》]/g, '');
+  }
+  function esc(s) {
+    return String(s).replace(/[&<>"]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    });
+  }
+  function escRe(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+  function tokensOf(s) {
+    return String(s || '').toLowerCase().replace(/[^0-9a-z가-힣]+/g, ' ').split(' ').filter(Boolean);
+  }
+  function hit(term, flat, set) {
+    if (term.length <= 2) return set.has(term);   /* 두 글자 이하는 낱말 단위로만 */
+    return flat.indexOf(term) !== -1;
+  }
+
+  /* ---------------- 동의어 사전 ------------- */
+  var SYN = {}, SYN_NORM = {};
+  function buildSyn() {
+    SYN = D.synonyms || {};
+    SYN_NORM = {};
+    Object.keys(SYN).forEach(function (k) { SYN_NORM[norm(k)] = SYN[k]; });
+  }
+  function expand(query) {
+    var raw = query.trim();
+    var terms = raw.split(/\s+/).filter(Boolean);
+    var out = [], added = [];
+    function push(t, why) {
+      var n = norm(t);
+      if (!n) return;
+      if (out.indexOf(n) === -1) { out.push(n); added.push({ term: t, why: why }); }
+    }
+    terms.forEach(function (t) { push(t, 'raw'); });
+    terms.forEach(function (t) {
+      var v = SYN_NORM[norm(t)];
+      if (v) v.forEach(function (x) { push(x, 'syn'); });
+    });
+    var whole = SYN_NORM[norm(raw)];
+    if (whole) whole.forEach(function (x) { push(x, 'syn'); });
+    Object.keys(SYN_NORM).forEach(function (k) {
+      if (k.length >= 3 && norm(raw).indexOf(k) !== -1) {
+        SYN_NORM[k].forEach(function (x) { push(x, 'syn'); });
+      }
+    });
+    return { terms: out, added: added, rawTerms: terms.map(norm) };
+  }
+
+  /* ---------------- 검색 ------------- */
+  function search(query, tab) {
+    var ex = expand(query);
+    if (!ex.terms.length) return { items: [], ex: ex };
+    var rawSet = {};
+    ex.rawTerms.forEach(function (t) { rawSet[t] = 1; });
+    var scored = [];
+    for (var i = 0; i < entries.length; i++) {
+      var e = entries[i];
+      if (tab !== 'all' && e.tab !== tab) continue;
+      var score = 0, hits = 0;
+      for (var j = 0; j < ex.terms.length; j++) {
+        var t = ex.terms[j], isRaw = !!rawSet[t], matched = false, w = 0;
+        if (hit(t, e._t, e._ts)) { w += 12; matched = true; }
+        if (hit(t, e._b, e._bs)) { w += 8; matched = true; }
+        if (hit(t, e._x, e._xs)) { w += 3; matched = true; }
+        if (!matched) continue;
+        if (isRaw) w = Math.round(w * 1.6) + 5;   /* 사용자가 쓴 말이 걸린 항목을 앞세움 */
+        score += w;
+        hits++;
+      }
+      if (!hits) continue;
+      score -= SRC_ORDER[e.src] * 2;
+      scored.push({ e: e, s: score, hits: hits });
+    }
+    scored.sort(function (a, b) {
+      if (b.s !== a.s) return b.s - a.s;
+      if (b.hits !== a.hits) return b.hits - a.hits;
+      return SRC_ORDER[a.e.src] - SRC_ORDER[b.e.src];
+    });
+    return { items: scored.map(function (x) { return x.e; }), ex: ex };
+  }
+
+  /* ---------------- 하이라이트 / 스니펫 ------------- */
+  function hiTerms(ex) {
+    var list = ex.added.filter(function (a) { return a.why === 'raw'; }).map(function (a) { return a.term; })
+      .concat(ex.added.filter(function (a) { return a.why === 'syn'; }).map(function (a) { return a.term; }));
+    list = list.filter(function (v, i, arr) { return arr.indexOf(v) === i; });
+    list.sort(function (a, b) { return b.length - a.length; });
+    return list.slice(0, 12);
+  }
+  function highlight(text, terms) {
+    var out = esc(text);
+    if (!terms.length) return out;
+    var re = new RegExp('(' + terms.map(escRe).join('|') + ')', 'gi');
+    return out.replace(re, '<mark class="ltcp-mark-t">$1</mark>');
+  }
+  function snippet(text, rawTerms) {
+    var t = text.replace(/\n+/g, ' ').trim();
+    var idx = -1;
+    for (var i = 0; i < rawTerms.length; i++) {
+      var p = t.toLowerCase().indexOf(rawTerms[i]);
+      if (p !== -1 && (idx === -1 || p < idx)) idx = p;
+    }
+    if (idx <= 60) return t.slice(0, 260) + (t.length > 260 ? '…' : '');
+    var start = idx - 50;
+    return '…' + t.slice(start, start + 260) + (t.length > start + 260 ? '…' : '');
+  }
+
+  /* ---------------- 표 ------------- */
+  var TABLE_HEAD = 10;
+  function renderTable(tbl) {
+    var html = '<div class="ltcp-tbl-wrap"><div class="ltcp-tbl-title">' + esc(tbl.title) +
+      (tbl.page ? ' <span style="font-weight:600;color:#8b95a6">· 이용안내 p.' + esc(tbl.page) + '</span>' : '') + '</div>';
+    html += '<table><thead><tr>' + tbl.cols.map(function (c) { return '<th>' + esc(c) + '</th>'; }).join('') + '</tr></thead>';
+    function rowHtml(r) {
+      return '<tr>' + r.map(function (c, i) {
+        return i === 0 ? '<th scope="row">' + esc(c) + '</th>' : '<td>' + esc(c) + '</td>';
+      }).join('') + '</tr>';
+    }
+    var long = tbl.rows.length > TABLE_HEAD + 2;
+    html += '<tbody>' + tbl.rows.slice(0, long ? TABLE_HEAD : tbl.rows.length).map(rowHtml).join('');
+    if (long) {
+      html += '<tr class="tr-more"><td colspan="' + tbl.cols.length + '">' +
+        '<button class="ltcp-tbl-more" type="button">표 전체 보기 · ' + tbl.rows.length + '행</button></td></tr>';
+    }
+    html += '</tbody>';
+    if (long) html += '<tbody class="tb-rest" hidden>' + tbl.rows.slice(TABLE_HEAD).map(rowHtml).join('') + '</tbody>';
+    html += '</table>';
+    if (tbl.cols.length >= 5) html += '<p class="ltcp-tbl-hint">← 표를 옆으로 밀면 나머지 열까지 볼 수 있습니다</p>';
+    html += '</div>';
+    if (tbl.note) html += '<p class="ltcp-tbl-note">※ ' + esc(tbl.note) + '</p>';
+    return html;
+  }
+
+  /* ---------------- 렌더 ------------- */
+  var state = { q: '', tab: 'all', items: [], shown: PAGE_SIZE, ex: null };
+
+  function renderTabs() {
+    var counts = { all: entries.length, guide: 0, law: 0, notice: 0 };
+    entries.forEach(function (e) { counts[e.tab] = (counts[e.tab] || 0) + 1; });
+    el.ltcTabs.innerHTML = TABS.map(function (t) {
+      return '<button class="ltcp-tab" role="tab" data-tab="' + t.id + '" aria-selected="' +
+        (state.tab === t.id) + '">' + t.label + '<span class="n">' + counts[t.id] + '</span></button>';
+    }).join('');
+  }
+  function renderChips() {
+    el.ltcChips.innerHTML = (D.chips || []).map(function (c) {
+      return '<button class="ltcp-chip" type="button" data-q="' + esc((D.chipQueries || {})[c] || c) + '">' + esc(c) + '</button>';
+    }).join('');
+  }
+  function cardHtml(e, ex) {
+    var terms = hiTerms(ex);
+    var cls = e.src === 'act' ? 'ltcp-b-act' : e.src === 'decree' ? 'ltcp-b-decree' : e.src === 'rule' ? 'ltcp-b-rule'
+      : e.src === 'notice' ? 'ltcp-b-notice' : e.src === 'goods' ? 'ltcp-b-goods' : 'ltcp-b-guide';
+    var snip = snippet(e.text, ex.rawTerms.filter(function (t) { return t.length > 1; }));
+    var h = '<article class="ltcp-card" data-id="' + esc(e.id) + '">';
+    h += '<button class="ltcp-card-head" type="button" aria-expanded="false">';
+    h += '<span class="ltcp-badge ' + cls + '">' + highlight(e.badge, terms) + '</span>';
+    h += '<h2>' + highlight(e.title, terms) + '</h2>';
+    h += '</button>';
+    h += '<p class="ltcp-snippet">' + highlight(snip, terms) + '</p>';
+    h += '<div class="ltcp-full" hidden>';
+    if (e.tables && e.tables.length) {
+      if (e.table_note) h += '<p class="ltcp-tbl-note" style="margin-top:10px">' + esc(e.table_note) + '</p>';
+      e.tables.forEach(function (id) {
+        var t = (D.tables || {})[id];
+        if (t) h += renderTable(t);
+      });
+      h += '<div class="ltcp-fulltext" style="margin-top:6px">' + highlight(e.text, terms) + '</div>';
+    } else {
+      h += '<div class="ltcp-fulltext">' + highlight(e.text, terms) + '</div>';
+    }
+    if (e.text.indexOf('[표 — 국가법령정보센터 원문 참조]') !== -1) {
+      h += '<p class="ltcp-img-note">표·서식이 이미지로 제공되는 조문입니다. 금액은 「2026 이용안내」 p.11~17의 수가표에서 확인하세요.</p>';
+    }
+    h += '<a class="ltcp-src-link" href="' + esc(e.url) + '" target="_blank" rel="noopener">' +
+      (e.src === 'guide' ? '이용안내 e-book 열기 ↗' : '국가법령정보센터 원문 열기 ↗') + '</a>';
+    h += '</div>';
+    h += '<div class="ltcp-foot"><span class="hint">' + esc(SRC_LABEL[e.src] || '') + '</span>' +
+      '<button class="ltcp-toggle" type="button" aria-expanded="false">전문 보기<span class="chev">▾</span></button></div>';
+    h += '</article>';
+    return h;
+  }
+  function renderResults() {
+    var total = state.items.length;
+    if (!state.q) { el.ltcCount.textContent = ''; return; }
+    var head = '<b>' + total + '</b>건';
+    if (total > 0) {
+      head += ' · ' + Object.keys(state.items.reduce(function (m, e) { m[e.src] = 1; return m; }, {})).length + '곳 자료';
+    }
+    el.ltcCount.innerHTML = head;
+  }
+  function renderExpandNote(ex) {
+    if (!ex || !state.q) { el.ltcNote.innerHTML = ''; return; }
+    var syn = ex.added.filter(function (a) { return a.why === 'syn'; }).map(function (a) { return a.term; });
+    syn = syn.filter(function (v, i, arr) { return arr.indexOf(v) === i; }).slice(0, 6);
+    if (!syn.length) { el.ltcNote.innerHTML = ''; return; }
+    el.ltcNote.innerHTML = '<div class="ltcp-note"><b>‘' + esc(state.q) + '’</b>을(를) ' +
+      esc(syn.join(' · ')) + ' 로도 찾았습니다.</div>';
+  }
+  function renderList() {
+    var items = state.items.slice(0, state.shown);
+    var html = items.map(function (e) { return cardHtml(e, state.ex); }).join('');
+    if (state.items.length > state.shown) {
+      html += '<button class="ltcp-chip" id="ltcMore" type="button" style="align-self:center;margin:6px 0 2px">더 보기 (+' +
+        Math.min(PAGE_SIZE, state.items.length - state.shown) + ')</button>';
+    }
+    el.ltcResults.innerHTML = html;
+    el.ltcResults.hidden = !items.length;
+  }
+  function renderEmpty() {
+    if (!state.q || state.items.length) { el.ltcEmpty.hidden = true; return; }
+    var sugs = ['월 한도액', '가족요양비', '주야간보호 수가', '복지용구 지팡이', '감산'];
+    el.ltcEmpty.innerHTML = '<div class="big">🔍</div><h3>찾는 자료가 없습니다</h3>' +
+      '<p>다른 말로 찾아보시거나, 아래 실무 검색어를 눌러 보세요.</p>' +
+      '<div class="sugs">' + sugs.map(function (s) {
+        return '<button class="ltcp-chip" type="button" data-q="' + esc(s) + '">' + esc(s) + '</button>';
+      }).join('') + '</div>';
+    el.ltcEmpty.hidden = false;
+  }
+  function getRecent() {
+    try { return JSON.parse(localStorage.getItem(RECENT_KEY) || '[]').slice(0, 6); } catch (e) { return []; }
+  }
+  function addRecent(q) {
+    q = q.trim();
+    if (!q) return;
+    var list = getRecent().filter(function (x) { return x !== q; });
+    list.unshift(q);
+    try { localStorage.setItem(RECENT_KEY, JSON.stringify(list.slice(0, 6))); } catch (e) {}
+  }
+  var QUICKS = [
+    { badge: '이용안내 p.11', t: '등급별 월 한도액', q: '월 한도액' },
+    { badge: '제공기준 고시 제79조', t: '가족요양비 월 240,450원', q: '가족요양비' },
+    { badge: '이용안내 p.13', t: '주·야간보호 수가', q: '주야간보호 급여비용' },
+    { badge: '이용안내 p.24', t: '복지용구 품목·한도', q: '지팡이' }
+  ];
+  function renderIntro() {
+    if (state.q) { el.ltcIntro.innerHTML = ''; return; }
+    var recent = getRecent(), html = '';
+    if (recent.length) {
+      html += '<h2>최근 검색</h2><div class="ltcp-recent">' + recent.map(function (r) {
+        return '<button type="button" data-q="' + esc(r) + '">' + esc(r) + '</button>';
+      }).join('') + '</div>';
+    }
+    html += '<h2>바로 찾기</h2><div class="ltcp-quick">' + QUICKS.map(function (q) {
+      return '<button type="button" data-q="' + esc(q.q) + '"><span class="q-badge">' + esc(q.badge) +
+        '</span><span class="q-t">' + esc(q.t) + '</span></button>';
+    }).join('') + '</div>';
+    var cnt = {};
+    entries.forEach(function (e) {
+      if (e.id.indexOf('-byul-') !== -1) return;
+      cnt[e.src] = (cnt[e.src] || 0) + 1;
+    });
+    html += '<h2>이 검색에 담은 자료</h2>' +
+      '<p style="font-size:calc(11.5px * var(--fs,1));line-height:1.7;color:#5d6675;margin:0 2px">' +
+      '2026 장기요양급여 이용 안내 ' + (cnt.guide || 0) + '쪽 · 노인장기요양보험법 ' + (cnt.act || 0) +
+      '개 조문 · 시행령 ' + (cnt.decree || 0) + '개 · 시행규칙 ' + (cnt.rule || 0) + '개 · ' +
+      '제공기준·급여비용 산정 고시 ' + (cnt.notice || 0) + '개 · 복지용구 고시 ' + (cnt.goods || 0) +
+      '개를 조문·페이지 단위로 담았습니다.</p>';
+    el.ltcIntro.innerHTML = html;
+    el.ltcIntro.hidden = false;
+  }
+
+  /* ---------------- 흐름 ------------- */
+  function run(push) {
+    state.q = el.ltcQ.value.trim();
+    el.ltcClear.hidden = !state.q;
+    el.ltcReset.hidden = !state.q;
+    el.ltcBar.hidden = !state.q;
+    state.shown = PAGE_SIZE;
+    if (!state.q) {
+      state.items = []; state.ex = null;
+      el.ltcResults.innerHTML = ''; el.ltcResults.hidden = true;
+      el.ltcEmpty.hidden = true; el.ltcCount.textContent = ''; el.ltcNote.innerHTML = '';
+      renderIntro();
+      return;
+    }
+    el.ltcIntro.innerHTML = ''; el.ltcIntro.hidden = true;
+    var r = search(state.q, state.tab);
+    state.items = r.items; state.ex = r.ex;
+    renderResults();
+    renderExpandNote(r.ex);
+    renderList();
+    renderEmpty();
+    if (push) addRecent(state.q);
+  }
+
+  /* ---------------- 이벤트 ------------- */
+  var t = null;
+  el.ltcQ.addEventListener('input', function () {
+    clearTimeout(t);
+    t = setTimeout(function () { run(false); }, 110);
+  });
+  el.ltcQ.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Enter') { ev.preventDefault(); el.ltcQ.blur(); run(true); }
+  });
+  el.ltcClear.addEventListener('click', function () {
+    el.ltcQ.value = ''; el.ltcQ.focus(); run(false);
+  });
+  el.ltcReset.addEventListener('click', function () {
+    el.ltcQ.value = ''; state.tab = 'all'; renderTabs(); run(false); el.ltcQ.focus();
+  });
+  el.ltcTabs.addEventListener('click', function (ev) {
+    var b = ev.target.closest('.ltcp-tab');
+    if (!b) return;
+    state.tab = b.dataset.tab;
+    renderTabs();
+    var cur = el.ltcTabs.querySelector('.ltcp-tab[aria-selected="true"]');
+    if (cur && cur.scrollIntoView) { try { cur.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) {} }
+    run(false);
+  });
+  el.ltcRetry.addEventListener('click', function () { loadData(true); });
+  el.ltcBack.addEventListener('click', closePanel);
+
+  panel.addEventListener('click', function (ev) {
+    var q = ev.target.closest('[data-q]');
+    if (q && panel.contains(q)) {
+      el.ltcQ.value = q.getAttribute('data-q');
+      run(true);
+      el.ltcBody.scrollTop = 0;
+      return;
+    }
+    if (ev.target.closest('#ltcMore')) { state.shown += PAGE_SIZE; renderList(); return; }
+    var tbMore = ev.target.closest('.ltcp-tbl-more');
+    if (tbMore) {
+      var wrap = tbMore.closest('.ltcp-tbl-wrap');
+      var rest = wrap.querySelector('.tb-rest');
+      if (rest) rest.hidden = false;
+      var mr = tbMore.closest('.tr-more');
+      if (mr) mr.hidden = true;
+      return;
+    }
+    var head = ev.target.closest('.ltcp-card-head, .ltcp-toggle');
+    if (head) {
+      var card = head.closest('.ltcp-card');
+      var open = card.classList.toggle('open');
+      card.querySelector('.ltcp-full').hidden = !open;
+      card.querySelectorAll('[aria-expanded]').forEach(function (b) {
+        b.setAttribute('aria-expanded', String(open));
+      });
+    }
+  });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape' && !panel.hidden) closePanel();
+  });
+
+  /* ---------------- 열기/닫기 + 데이터 지연 로드 ------------- */
+  function openPanel() {
+    if (!panel.hidden) return;
+    panel.hidden = false;
+    panel.setAttribute('aria-hidden', 'false');
+    if (!ready && !loading) loadData(false);
+  }
+  function closePanel() {
+    if (panel.hidden) return;
+    panel.hidden = true;
+    panel.setAttribute('aria-hidden', 'true');
+    try { el.ltcQ.blur(); } catch (e) {}
+  }
+  function loadData(retry) {
+    if (loading || ready) return;
+    loading = true;
+    el.ltcLoading.hidden = false;
+    el.ltcErr.hidden = true;
+    var s = document.createElement('script');
+    s.src = './ltc-data.js' + (retry ? '?r=' + Date.now() : '');
+    s.async = true;
+    s.onload = function () {
+      loading = false;
+      el.ltcLoading.hidden = true;
+      if (!window.LTC_DATA) { el.ltcErr.hidden = false; return; }
+      D = window.LTC_DATA;
+      init();
+    };
+    s.onerror = function () {
+      loading = false;
+      el.ltcLoading.hidden = true;
+      el.ltcErr.hidden = false;
+    };
+    document.head.appendChild(s);
+  }
+  function init() {
+    entries = D.entries || [];
+    entries.forEach(function (e) {
+      e._t = norm(e.title);
+      e._b = norm(e.badge);
+      e._x = norm(e.text);
+      e._ts = new Set(tokensOf(e.title));
+      e._bs = new Set(tokensOf(e.badge));
+      e._xs = new Set(tokensOf(e.text));
+    });
+    buildSyn();
+    ready = true;
+    el.ltcLoading.hidden = true;
+    el.ltcErr.hidden = true;
+    renderTabs();
+    renderChips();
+    renderIntro();
+    if (el.ltcQ.value.trim()) run(false);
+  }
+
+  /* ---------------- 진입점 ------------- */
+  function bindEntry() {
+    var hb = document.getElementById('btnLtc');
+    if (hb) hb.addEventListener('click', openPanel);
+    /* 팀원관리 ⚙️ 관리의 ‘🔍 장기요양 검색’ — 목록은 그릴 때마다 새로 만들어지므로 위임 처리 */
+    document.addEventListener('click', function (ev) {
+      var b = ev.target && ev.target.closest ? ev.target.closest('#setLtc') : null;
+      if (!b) return;
+      try { if (typeof closeSheet === 'function') closeSheet(); } catch (e) {}
+      openPanel();
+    });
+  }
+  bindEntry();
+
+  window.LTCSearch = { open: openPanel, close: closePanel };
+})();
 </script>
 </body>
 </html>
