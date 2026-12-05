@@ -1479,24 +1479,32 @@ mark.hl{background:#fff0ae;color:inherit;border-radius:3px;padding:0 1px;font-we
    · 글씨 크기는 앱의 화면 글씨 배율(--fs)을 그대로 따릅니다.
    ===================================================================== */
 /* =====================================================================
-   💬 우측 하단 플로팅 검색 버튼 — 챗봇에게 물어보는 느낌의 원형 버튼
+   ✨ 우측 하단 플로팅 검색 버튼 — 4번 디자인(둥근 사각 카드 + 문서·돋보기)
+   · 48px 화이트 카드형 버튼, 얇은 테두리와 은은한 그림자. 네이비 문서 위에 파란 돋보기.
    · 탭바 바로 위(app 프레임 안) 우측 하단에 떠 있고, 누르면 장기요양 검색 패널이 열립니다.
+   · 손가락·마우스로 끌어 프레임 안 원하는 자리로 잠깐 옮길 수 있습니다(새로 열면 원래 자리).
    · 검색 패널·시트(공지 작성·프로필·알림 등)·사진 전체화면이 열려 있거나,
      대화 탭(입력창 자리)에서는 겹치지 않도록 숨깁니다.
    ===================================================================== */
 .ltc-fab{
   position:absolute; right:16px; bottom:calc(64px + env(safe-area-inset-bottom,0px) + 14px);
-  z-index:9; width:54px; height:54px; border-radius:50%;
+  z-index:9; width:48px; height:48px; border-radius:14px;
   display:flex; align-items:center; justify-content:center;
-  background:linear-gradient(155deg,#2f6bf6 0%,#22408f 58%,#16305a 100%);
-  color:#fff;
-  box-shadow:0 10px 22px -10px rgba(22,48,90,.7), 0 3px 8px -3px rgba(22,48,90,.32), inset 0 1px 0 rgba(255,255,255,.18);
-  transition:transform .14s ease;
+  background:#ffffff; border:1px solid rgba(14,31,60,.12); color:#0e1f3c;
+  box-shadow:0 6px 18px rgba(14,31,60,.14);
+  transition:transform .14s ease, box-shadow .14s ease,
+             left .22s cubic-bezier(.22,1,.36,1), top .22s cubic-bezier(.22,1,.36,1);
+  touch-action:none; -webkit-touch-callout:none;
+  user-select:none; -webkit-user-select:none; cursor:grab;
 }
 .ltc-fab.hidden{display:none !important}
-.ltc-fab:active{transform:scale(.93)}
-.ltc-fab svg{width:25px;height:25px;display:block;flex-shrink:0}
-.ltc-fab:focus-visible{outline:2px solid #2f6bf6;outline-offset:3px}
+.ltc-fab:active{transform:scale(.94)}
+.ltc-fab.dragging{
+  transition:none; cursor:grabbing; transform:scale(1.05);
+  box-shadow:0 12px 28px rgba(14,31,60,.24);
+}
+.ltc-fab svg{width:26px;height:26px;display:block;flex-shrink:0;pointer-events:none}
+.ltc-fab:focus-visible{outline:2px solid #2563eb;outline-offset:3px}
 
 .ltcp [hidden]{display:none !important}
 .ltcp{position:fixed;inset:0;z-index:150;display:flex;justify-content:center;background:#f6f7f9}
@@ -1893,13 +1901,17 @@ try { var __fsv = localStorage.getItem("th.fontScale.v1"); if (__fsv === "1" || 
       </button>
     </nav>
 
-    <!-- 💬 우측 하단 플로팅 검색 버튼 — 누르면 장기요양 검색 패널이 열립니다 -->
-    <button id="ltcFab" class="ltc-fab" type="button" aria-label="장기요양 검색 열기" title="장기요양 검색">
-      <!-- 말풍선 안에 돋보기 — 챗봇에게 물어보는 느낌 -->
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M21.6 11.3a8.5 8.5 0 0 1-12.2 7.6L2.9 20.6l1.8-5A8.5 8.5 0 1 1 21.6 11.3z"/>
-        <circle cx="11.9" cy="10.9" r="1.85"/>
-        <path d="m13.25 12.25 1.15 1.15"/>
+    <!-- ✨ 우측 하단 플로팅 검색 버튼 — 누르면 장기요양 검색 패널이 열립니다(끌어서 자리 이동 가능) -->
+    <button id="ltcFab" class="ltc-fab" type="button" aria-label="장기요양 검색 열기 — 끌어서 위치를 옮길 수 있어요" title="장기요양 검색 (끌어서 위치 이동)">
+      <!-- 4번 — 네이비 문서 위에 파란 돋보기 -->
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M6.6 3.9h6.3l4.6 4.6v10.1a1.7 1.7 0 0 1-1.7 1.7H6.6a1.7 1.7 0 0 1-1.7-1.7V5.6a1.7 1.7 0 0 1 1.7-1.7z"
+              stroke="#0e1f3c" stroke-width="1.45" stroke-linejoin="round"/>
+        <path d="M12.8 4v4.6h4.5" stroke="#0e1f3c" stroke-width="1.45" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M7 11.3h4.2M7 13.7h2.9" stroke="#0e1f3c" stroke-width="1.3" stroke-linecap="round" opacity=".55"/>
+        <circle cx="15.1" cy="14.7" r="4.35" fill="#ffffff"/>
+        <circle cx="15.1" cy="14.7" r="2.85" stroke="#2563eb" stroke-width="1.85"/>
+        <path d="m17.25 16.85 2.3 2.3" stroke="#2563eb" stroke-width="2" stroke-linecap="round"/>
       </svg>
     </button>
   </main>
@@ -11307,6 +11319,111 @@ window.addEventListener("error", e => { console.warn("window error:", e.message)
     }
   } catch (e) {}
 
+  /* ----------------------------------------------------------------
+     ✨ 플로팅 버튼 드래그 — 가려진 부분을 보고 싶을 때 손가락·마우스로 잠깐 옮깁니다.
+     · 프레임(#scr-main) 안쪽(헤더 아래 ~ 탭바 위, 좌우 여백 12px)까지만 움직입니다.
+     · 6px 넘게 끌면 '탭'으로 치지 않아 검색 패널이 잘못 열리지 않습니다.
+     · 손을 떼면 가까운 쪽 가장자리에 부드럽게 붙고, 새로 열면 원래 자리(우측 하단)로 돌아갑니다(일시 이동).
+     ---------------------------------------------------------------- */
+  var dragState = null, suppressClick = false, suppressTimer = 0;
+
+  function clampNum(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
+
+  /* 버튼이 움직일 수 있는 범위(뷰포트 좌표) — 헤더 아래 ~ 탭바 위, 좌우 12px */
+  function fabBounds() {
+    var main = document.getElementById('scr-main') || fab.parentElement;
+    var mr = main.getBoundingClientRect(),
+        fw = fab.offsetWidth || 48, fh = fab.offsetHeight || 48,
+        pad = 12,
+        minX = mr.left + pad, maxX = mr.right - pad - fw,
+        top = mr.top + pad, bottom = mr.bottom - pad;
+    var hdr = main.querySelector('.hdr');
+    if (hdr) {
+      var hr = hdr.getBoundingClientRect();
+      if (hr.height && hr.bottom > top) top = hr.bottom + pad;
+    }
+    var bar = document.getElementById('tabbar');
+    if (bar) {
+      var br = bar.getBoundingClientRect();
+      if (br.height && br.top > top && br.top < bottom) bottom = br.top - pad;
+    }
+    return { minX: minX, maxX: Math.max(minX, maxX),
+             minY: top, maxY: Math.max(top, bottom - fh) };
+  }
+
+  /* 뷰포트 좌표(버튼 좌상단) → #scr-main 기준 left/top */
+  function placeFab(x, y) {
+    var main = document.getElementById('scr-main') || fab.parentElement;
+    var mr = main.getBoundingClientRect();
+    fab.style.right = 'auto';
+    fab.style.bottom = 'auto';
+    fab.style.left = Math.round(x - mr.left) + 'px';
+    fab.style.top = Math.round(y - mr.top) + 'px';
+  }
+
+  function endFabDrag(e) {
+    if (!dragState) return;
+    var st = dragState;
+    dragState = null;
+    try {
+      if (e && fab.hasPointerCapture && fab.hasPointerCapture(e.pointerId)) fab.releasePointerCapture(e.pointerId);
+    } catch (err) {}
+    if (!st.moved) return;                          /* 그냥 탭이면 click 이 그대로 엽니다 */
+    if (e && e.type === 'pointercancel') {          /* 중간에 끊기면 놓은 자리에 그대로 */
+      fab.classList.remove('dragging');
+      suppressClick = true;
+      clearTimeout(suppressTimer);
+      suppressTimer = setTimeout(function () { suppressClick = false; }, 600);
+      return;
+    }
+    fab.classList.remove('dragging');
+    var b = fabBounds(), r = fab.getBoundingClientRect();
+    /* 놓은 쪽과 가까운 가장자리에 살짝 붙습니다(세로는 놓은 자리 그대로) */
+    var x = (r.left + r.width / 2 < (b.minX + b.maxX + (fab.offsetWidth || 48)) / 2) ? b.minX : b.maxX;
+    placeFab(x, clampNum(r.top, b.minY, b.maxY));
+    /* 드래그 끝에 따라오는 click 이 검색 패널을 열지 않도록 잠깐 막습니다 */
+    suppressClick = true;
+    clearTimeout(suppressTimer);
+    suppressTimer = setTimeout(function () { suppressClick = false; }, 600);
+  }
+
+  (function bindFabDrag() {
+    if (!fab) return;
+
+    fab.addEventListener('pointerdown', function (e) {
+      if (e.button != null && e.button > 0) return;   /* 오른쪽·가운데 버튼 제외 */
+      var r = fab.getBoundingClientRect();
+      dragState = { id: e.pointerId, x0: e.clientX, y0: e.clientY,
+                    left0: r.left, top0: r.top, moved: false };
+      try { fab.setPointerCapture(e.pointerId); } catch (err) {}
+    });
+
+    fab.addEventListener('pointermove', function (e) {
+      var st = dragState;
+      if (!st || st.id !== e.pointerId) return;
+      var dx = e.clientX - st.x0, dy = e.clientY - st.y0;
+      if (!st.moved) {
+        if (Math.sqrt(dx * dx + dy * dy) < 6) return;  /* 6px 미만은 아직 탭 */
+        st.moved = true;
+        fab.classList.add('dragging');
+      }
+      if (e.cancelable) e.preventDefault();
+      var b = fabBounds();
+      placeFab(clampNum(st.left0 + dx, b.minX, b.maxX),
+               clampNum(st.top0 + dy, b.minY, b.maxY));
+    });
+
+    fab.addEventListener('pointerup', endFabDrag);
+    fab.addEventListener('pointercancel', endFabDrag);
+
+    /* 창 크기가 바뀌어도 프레임 밖으로 나가지 않게 다시 맞춥니다 */
+    window.addEventListener('resize', function () {
+      if (!fab.style.left) return;                    /* 아직 원래 자리 */
+      var b = fabBounds(), r = fab.getBoundingClientRect();
+      placeFab(clampNum(r.left, b.minX, b.maxX), clampNum(r.top, b.minY, b.maxY));
+    });
+  })();
+
   function openPanel() {
     if (!panel.hidden) return;
     panel.hidden = false;
@@ -11365,8 +11482,17 @@ window.addEventListener("error", e => { console.warn("window error:", e.message)
 
   /* ---------------- 진입점 ------------- */
   function bindEntry() {
-    /* 우측 하단 플로팅 버튼(💬) — 헤더의 🔍 버튼을 걷어내고 이쪽으로 옮겼습니다 */
-    if (fab) fab.addEventListener('click', openPanel);
+    /* 우측 하단 플로팅 버튼(✨) — 헤더의 🔍 버튼을 걷어내고 이쪽으로 옮겼습니다.
+       끌어서 놓은 직후의 click 은 무시하고, 가볍게 탭했을 때만 검색 패널을 엽니다. */
+    if (fab) fab.addEventListener('click', function (ev) {
+      if (suppressClick) {
+        suppressClick = false;
+        ev.preventDefault();
+        ev.stopPropagation();
+        return;
+      }
+      openPanel();
+    });
     /* 팀원관리 ⚙️ 관리의 ‘🔍 장기요양 검색’ — 목록은 그릴 때마다 새로 만들어지므로 위임 처리 */
     document.addEventListener('click', function (ev) {
       var b = ev.target && ev.target.closest ? ev.target.closest('#setLtc') : null;
