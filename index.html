@@ -1622,7 +1622,19 @@ mark.hl{background:#fff0ae;color:inherit;border-radius:3px;padding:0 1px;font-we
 .ltcp-list{display:flex;flex-direction:column;gap:9px;padding:8px 0 4px}
 .ltcp-card{
   background:var(--card);border:1px solid rgba(20,26,36,.03);border-radius:var(--radius);
-  box-shadow:var(--shadow);overflow:hidden;
+  box-shadow:var(--shadow);overflow:hidden;scroll-margin-top:12px;
+}
+/* 🔗 근거 칩으로 찾아온 카드 — 2초 동안 파란 테두리·배경으로 '여기' 를 알리고 원래대로 돌아옵니다 */
+.ltcp-card.ltcp-jump{border-color:#8fb2ff;animation:ltcpJump 2.2s ease-out 1 both}
+@keyframes ltcpJump{
+  0%{box-shadow:0 0 0 4px rgba(47,107,246,.42),0 12px 26px -18px rgba(37,99,235,.95);background:#e8f0ff}
+  55%{box-shadow:0 0 0 3px rgba(47,107,246,.26),0 10px 22px -20px rgba(37,99,235,.7);background:#f3f7ff}
+  100%{box-shadow:var(--shadow);background:var(--card)}
+}
+/* 지금 검색 결과에 없는 근거 항목(꼬리 질문 등)을 맨 위에 붙일 때의 안내줄 */
+.ltcp-pin-note{
+  display:flex;align-items:center;gap:4px;padding:1px 2px 0;
+  font-size:calc(10.5px * var(--fs,1));font-weight:800;color:var(--brand-d);letter-spacing:-.01em;
 }
 .ltcp-card-head{display:block;width:100%;text-align:left;padding:13px 14px 0}
 /* 출처 배지 — 모두 브랜드 블루 계열 안에서만 구분 */
@@ -1725,9 +1737,15 @@ mark.hl{background:#fff0ae;color:inherit;border-radius:3px;padding:0 1px;font-we
 .ltcp-ai-srcs{display:flex;flex-wrap:wrap;gap:4px;margin-top:9px}
 .ltcp-ai-src{
   font-size:calc(9.5px * var(--fs,1));font-weight:750;color:#1f52cf;background:#fff;
-  border:1px solid #d7e4ff;border-radius:7px;padding:2px 6px;letter-spacing:-.01em;max-width:100%;
+  border:1px solid #d7e4ff;border-radius:7px;padding:3px 7px;letter-spacing:-.01em;max-width:100%;
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  font-family:inherit;line-height:1.35;display:inline-flex;align-items:center;gap:3px;
+  -webkit-tap-highlight-color:transparent;transition:.14s;
 }
+/* 🔗 누를 수 있는 근거 칩(버튼) — 누르면 그 항목 카드로 이동합니다 */
+button.ltcp-ai-src{cursor:pointer}
+button.ltcp-ai-src:active{transform:scale(.97);background:var(--brand-soft);border-color:#b9cffb}
+.ltcp-ai-src-go{font-size:calc(8.5px * var(--fs,1));opacity:.55;flex:0 0 auto}
 .ltcp-ai-note{
   display:flex;align-items:center;gap:4px;margin:9px 0 0;padding-top:8px;border-top:1px solid #e3ecff;
   font-size:calc(9.5px * var(--fs,1));line-height:1.45;color:#7183a3;letter-spacing:-.01em;
@@ -11249,7 +11267,8 @@ window.addEventListener("error", e => { console.warn("window error:", e.message)
   }
 
   /* ---------------- 렌더 ------------- */
-  var state = { q: '', tab: 'all', items: [], shown: PAGE_SIZE, ex: null };
+  /* pin — AI 근거 칩으로 부른 항목이 지금 목록에 없을 때 맨 위에 붙여 보여 주는 카드 */
+  var state = { q: '', tab: 'all', items: [], shown: PAGE_SIZE, ex: null, pin: null };
 
   function renderTabs() {
     var counts = { all: entries.length };
@@ -11317,13 +11336,83 @@ window.addEventListener("error", e => { console.warn("window error:", e.message)
   }
   function renderList() {
     var items = state.items.slice(0, state.shown);
-    var html = items.map(function (e) { return cardHtml(e, state.ex); }).join('');
+    var html = '';
+    /* 🔗 AI 근거 칩으로 부른 항목이 지금 검색 결과에 없으면(꼬리 질문·다른 분류) 맨 위에 붙여 보여 줍니다 */
+    if (state.pin && items.indexOf(state.pin) === -1) {
+      html += '<div class="ltcp-pin-note">✨ AI 답변 근거 항목</div>' + cardHtml(state.pin, state.ex);
+    }
+    html += items.map(function (e) { return cardHtml(e, state.ex); }).join('');
     if (state.items.length > state.shown) {
       html += '<button class="ltcp-chip" id="ltcMore" type="button" style="align-self:center;margin:6px 0 2px">더 보기 (+' +
         Math.min(PAGE_SIZE, state.items.length - state.shown) + ')</button>';
     }
     el.ltcResults.innerHTML = html;
-    el.ltcResults.hidden = !items.length;
+    el.ltcResults.hidden = !items.length && !state.pin;
+  }
+
+  /* ---------------- 🔗 근거 칩 → 해당 항목 카드로 이동 ----------------
+     · 근거 칩을 누르면 그 항목 카드로 부드럽게 스크롤하고 '전문 보기'를 펼칩니다.
+     · 카드가 '더 보기' 뒤에 있으면 그때까지 렌더링하고, 지금 목록에 아예 없으면
+       목록 맨 위에 'AI 답변 근거 항목'으로 붙여 바로 읽을 수 있게 합니다.
+     · 2.2초 동안 파란 테두리·배경으로 어느 카드인지 알려 주고 원래대로 돌아갑니다. */
+  var jumpTimer = 0;
+  function entryById(id) {
+    for (var i = 0; i < entries.length; i++) { if (entries[i].id === id) return entries[i]; }
+    return null;
+  }
+  function cardEl(id) {
+    var cards = el.ltcResults.querySelectorAll('.ltcp-card');
+    for (var i = 0; i < cards.length; i++) {
+      if (cards[i].getAttribute('data-id') === id) return cards[i];
+    }
+    return null;
+  }
+  function openCardEl(card) {
+    if (!card) return;
+    card.classList.add('open');
+    var full = card.querySelector('.ltcp-full');
+    if (full) full.hidden = false;
+    card.querySelectorAll('[aria-expanded]').forEach(function (b) { b.setAttribute('aria-expanded', 'true'); });
+  }
+  function flashCardEl(card) {
+    if (!card) return;
+    var prev = el.ltcResults.querySelector('.ltcp-card.ltcp-jump');
+    if (prev && prev !== card) prev.classList.remove('ltcp-jump');
+    if (jumpTimer) { clearTimeout(jumpTimer); jumpTimer = 0; }
+    card.classList.remove('ltcp-jump');
+    void card.offsetWidth;                 /* 같은 카드를 다시 눌러도 애니메이션이 처음부터 */
+    card.classList.add('ltcp-jump');
+    jumpTimer = setTimeout(function () { card.classList.remove('ltcp-jump'); jumpTimer = 0; }, 2200);
+  }
+  /* 카드 머리(출처 배지·제목)가 검색 패널 본문 맨 위에 오도록 스크롤 — 펼친 본문을 위에서부터 읽습니다 */
+  function scrollCardToTop(card) {
+    if (!card) return;
+    var body = el.ltcBody;
+    var top = card.getBoundingClientRect().top - body.getBoundingClientRect().top + body.scrollTop - 8;
+    if (!(top > 0)) top = 0;
+    try {
+      if (body.scrollTo) body.scrollTo({ top: top, behavior: 'smooth' });
+      else body.scrollTop = top;
+    } catch (e) { body.scrollTop = top; }
+  }
+  function jumpToSource(id) {
+    if (!id || !ready || !state.q) return;
+    var e = entryById(id);
+    if (!e) return;
+    var idx = state.items.indexOf(e);
+    if (idx === -1) {
+      state.pin = e;                       /* 지금 결과에 없음 → 근거 항목으로 붙여 표시 */
+      renderList();
+    } else {
+      var need = !!state.pin;
+      state.pin = null;
+      if (idx >= state.shown) { state.shown = idx + 1; need = true; }
+      if (need) renderList();
+    }
+    var card = cardEl(e.id);
+    if (!card) return;
+    openCardEl(card);
+    requestAnimationFrame(function () { scrollCardToTop(card); flashCardEl(card); });
   }
   function renderEmpty() {
     if (!state.q || state.items.length) { el.ltcEmpty.hidden = true; return; }
@@ -11459,12 +11548,20 @@ window.addEventListener("error", e => { console.warn("window error:", e.message)
       .replace(/`([^`\n]+)`/g, '$1')
       .replace(/\n{3,}/g, '\n\n')
       .replace(/\n/g, '<br>');
-    var srcs = (a.sources || []).filter(function (s) { return s && (s.source || s.title); });
-    var chips = srcs.map(function (s) {
+    /* 🔗 근거 칩 — 누르면 그 항목 카드로 이동·펼침·강조합니다.
+       sources[i] 는 Worker 로 보낸 contexts[i] 와 같은 순서라, 같이 보관한 ids[i] 로 카드를 정확히 찾습니다. */
+    var ids = a.ids || [];
+    var chips = (a.sources || []).map(function (s, i) {
+      if (!s || (!s.source && !s.title)) return '';
       var t = String(s.title || '');
       if (t.length > 22) t = t.slice(0, 22) + '…';
-      return '<span class="ltcp-ai-src" title="' + esc(s.title || '') + '">' +
-        esc(s.source || '') + (t ? ' · ' + esc(t) : '') + '</span>';
+      var label = esc(s.source || '') + (t ? ' · ' + esc(t) : '');
+      var tip = (s.source ? s.source + ' · ' : '') + (s.title || '');
+      var id = ids[i] || '';
+      if (!id) return '<span class="ltcp-ai-src" title="' + esc(tip) + '">' + label + '</span>';
+      return '<button type="button" class="ltcp-ai-src" data-jump="' + esc(id) + '" title="' +
+        esc(tip + ' — 눌러서 이 항목으로 이동') + '">' + label +
+        '<span class="ltcp-ai-src-go" aria-hidden="true">▸</span></button>';
     }).join('');
     return '<p class="ltcp-ai-body">' + body + '</p>' +
       (chips ? '<div class="ltcp-ai-srcs">' + chips + '</div>' : '');
@@ -11524,21 +11621,19 @@ window.addEventListener("error", e => { console.warn("window error:", e.message)
       text: String(e.text || '').slice(0, AI_TEXT_MAX)
     };
   }
-  function aiContexts() {
-    return state.items.slice(0, AI_CTX_MAX).map(aiCtxOf);
-  }
   /* 꼬리 질문: 첫 답변에 쓴 조문 + 꼬리 질문으로 로컬 1,254건 DB를 다시 찾은 조문을
      중복 없이 합칩니다(최대 8건 — Worker 입력 한도와 같음). */
   function aiContextsMerged(fq) {
-    var seen = {}, out = [];
+    var seen = {}, out = [], ids = [];
     function add(e) {
       if (!e || seen[e.id]) return;
       seen[e.id] = 1;
       out.push(aiCtxOf(e));
+      ids.push(e.id);
     }
     state.items.slice(0, AI_CTX_MAX).forEach(add);
     search(fq, state.tab).items.slice(0, AI_MERGE_MAX).forEach(add);
-    return out.slice(0, AI_MERGE_MAX);
+    return { ctx: out.slice(0, AI_MERGE_MAX), ids: ids.slice(0, AI_MERGE_MAX) };
   }
   /* 직전 질문·답변을 대화 맥락으로 — 최근 3쌍(6항목)까지만 보냅니다. */
   function aiHistory() {
@@ -11560,7 +11655,9 @@ window.addEventListener("error", e => { console.warn("window error:", e.message)
     if (pii) { aiThread = null; renderAiGuard(pii); return; }
     var key = q + '|' + state.tab;
     if (!force && aiCache[key]) { aiThreadBegin(q, aiCache[key], key); return; }
-    var ctx = aiContexts();
+    var ctxItems = state.items.slice(0, AI_CTX_MAX);
+    var ctx = ctxItems.map(aiCtxOf);
+    var ctxIds = ctxItems.map(function (e) { return e.id; });
     if (!ctx.length) {
       aiThread = null;
       renderAiError('이 질문에 맞는 자료를 찾지 못해 AI 답변을 만들 근거가 없어요. 다른 말로 검색해 보세요.');
@@ -11587,7 +11684,7 @@ window.addEventListener("error", e => { console.warn("window error:", e.message)
       if (seq !== aiSeq || aiThread !== th) return;   /* 더 새로운 질문·다른 탭이면 버립니다 */
       var d = res.d;
       if (d.ok && d.answer) {
-        aiCache[key] = { answer: d.answer, sources: d.sources || [], model: d.model || '' };
+        aiCache[key] = { answer: d.answer, sources: d.sources || [], model: d.model || '', ids: ctxIds };
         aiThreadBegin(q, aiCache[key], key);
       } else if (res.status === 429 || d.error === 'rate_limit' || d.error === 'busy') {
         aiThread = null;
@@ -11624,7 +11721,8 @@ window.addEventListener("error", e => { console.warn("window error:", e.message)
       return;
     }
     if (guard) { guard.hidden = true; guard.textContent = ''; }
-    var ctx = aiContextsMerged(q);
+    var merged = aiContextsMerged(q);
+    var ctx = merged.ctx;
     if (!ctx.length) {
       th.err = '이 질문에 맞는 자료를 찾지 못했어요. 다른 말로 물어봐 주세요.';
       renderAiThread(true);
@@ -11659,7 +11757,7 @@ window.addEventListener("error", e => { console.warn("window error:", e.message)
       var d = res.d;
       if (d.ok && d.answer) {
         th.busy = false;
-        th.turns.push({ q: q, answer: d.answer, sources: d.sources || [], model: d.model || '' });
+        th.turns.push({ q: q, answer: d.answer, sources: d.sources || [], model: d.model || '', ids: merged.ids });
         renderAiThread(true);
         aiScrollLastTurn();
       } else if (res.status === 429 || d.error === 'rate_limit' || d.error === 'busy') {
@@ -11716,6 +11814,7 @@ window.addEventListener("error", e => { console.warn("window error:", e.message)
     el.ltcReset.hidden = !state.q;
     el.ltcBar.hidden = !state.q;
     state.shown = PAGE_SIZE;
+    state.pin = null;
     if (!state.q) {
       state.items = []; state.ex = null;
       el.ltcResults.innerHTML = ''; el.ltcResults.hidden = true;
@@ -11774,6 +11873,8 @@ window.addEventListener("error", e => { console.warn("window error:", e.message)
   });
 
   panel.addEventListener('click', function (ev) {
+    var jp = ev.target.closest('[data-jump]');
+    if (jp) { ev.preventDefault(); jumpToSource(jp.getAttribute('data-jump')); return; }
     if (ev.target.closest('#ltcAiGo')) { askAi(false); return; }
     if (ev.target.closest('#ltcAiRetry')) { askAi(true); return; }
     if (ev.target.closest('#ltcAiSend')) { ev.preventDefault(); sendFollow(); return; }
