@@ -11412,7 +11412,10 @@ window.addEventListener("error", e => { console.warn("window error:", e.message)
     var card = cardEl(e.id);
     if (!card) return;
     openCardEl(card);
-    requestAnimationFrame(function () { scrollCardToTop(card); flashCardEl(card); });
+    /* 근거 항목으로 붙인 카드면 위의 '✨ AI 답변 근거 항목' 안내줄까지 함께 보이게 합니다 */
+    var prev = card.previousElementSibling;
+    var topEl = (prev && prev.classList && prev.classList.contains('ltcp-pin-note')) ? prev : card;
+    requestAnimationFrame(function () { scrollCardToTop(topEl); flashCardEl(card); });
   }
   function renderEmpty() {
     if (!state.q || state.items.length) { el.ltcEmpty.hidden = true; return; }
