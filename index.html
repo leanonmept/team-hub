@@ -4156,7 +4156,7 @@ function openScheduleSheet(ds, presetUid, editEntry, mode) {
           ? (editing ? "당직자 변경" : (replacing ? "당직자 변경" : (pairDay ? "민원실 · 전화당직" : "당직 등록")))
           : (editing ? (editTeam && groupEntries.length ? "일정 함께 수정" : "일정 수정") : "일정 등록")) + "</div>" +
         (pairDay && !editing
-          ? '<div class="notice-bar" style="background:#eef4ff;border-color:#bfd2ff;color:#1d4ed8">☎️ 이 기간은 하루에 <b>🏢 민원실 + ☎️ 전화당직</b> 두 사람이 서요. 민원실 담당자를 고르면 짝(전화당직)이 바로 맞춰지고, 둘을 따로 바꿀 수도 있습니다.</div>'
+          ? '<div class="notice-bar" style="background:#eef4ff;border-color:#bfd2ff;color:#1d4ed8">☎️ 이 기간은 하루에 <b>🏢 민원실 + ☎️ 전화당직</b> 두 사람이 서요. 민원실 담당자와 전화당직 담당자는 연동되지 않고 각각 따로 고르거나 바꿀 수 있습니다.</div>'
           : "") +
         (isDuty && baseEntry
           ? '<div class="duty-swap"><span class="em">🔁</span><div><b>' + esc(prevName) + ' <i>→</i> 새 담당자</b>' +
@@ -4166,8 +4166,8 @@ function openScheduleSheet(ds, presetUid, editEntry, mode) {
           : "") +
         (pairDay && !editing
           ? '<div class="field" id="memberField"><label>🏢 민원실 담당자</label><select id="schMemberMinwon">' + dutyPickOptions(dayMinwon[0] ? dayMinwon[0].memberId : "", false) + "</select></div>" +
-            '<div class="field"><label>☎️ 전화당직 담당자 <span class="opt">짝</span></label><select id="schMemberPhone">' + dutyPickOptions(dayPhone[0] ? dayPhone[0].memberId : "", true) + "</select>" +
-            '<div class="hint" id="pairHint">민원실 담당자의 짝이 없으면 ‘없음’으로 두세요.</div></div>'
+            '<div class="field"><label>☎️ 전화당직 담당자 <span class="opt">따로 선택</span></label><select id="schMemberPhone">' + dutyPickOptions(dayPhone[0] ? dayPhone[0].memberId : "", true) + "</select>" +
+            '<div class="hint" id="pairHint">민원실과 전화당직은 각각 따로 저장됩니다. 전화당직이 없으면 ‘없음’으로 두세요.</div></div>'
           : '<div class="field" id="memberField"' + (teamMulti ? ' style="display:none"' : "") + '><label>' + (isDuty && baseEntry ? "바꿀 담당자" : "팀원") + '</label><select id="schMember"' + (canAssign ? "" : " disabled") + ">" + memberOptions + "</select>" +
             (canAssign ? "" : '<div class="hint">본인 일정만 등록할 수 있어요. 다른 팀원 지정은 ' + (isDuty ? "관리자·당직 관리 권한자" : "관리자") + '만 가능합니다.</div>') + "</div>") +
         teamFieldHtml +
@@ -4391,23 +4391,10 @@ function openScheduleSheet(ds, presetUid, editEntry, mode) {
         });
       }
       if (teamMulti) syncTeam();
-      /* 📞 민원실 담당자를 고르면 전화당직(짝)을 바로 맞춰 줍니다 — 짝이 없는 사람이면 '없음' */
-      const selM = $("#schMemberMinwon", root), selP = $("#schMemberPhone", root), pairHint = $("#pairHint", root);
-      if (selM && selP) {
-        const syncPair = () => {
-          const nm = memberOf(selM.value) || rosterMember(selM.value);
-          const pm = nm ? phoneDutyMemberOf(nm.name) : null;
-          if (pm) {
-            selP.value = pm.uid;
-            if (pairHint) pairHint.textContent = "☎ 짝 규칙에 따라 " + nm.name + " 님의 전화당직은 " + pm.name + " 님으로 맞춰어요.";
-          } else {
-            selP.value = "";
-            if (pairHint) pairHint.textContent = (nm ? nm.name : "이") + " 님의 짝이 정해져 있지 않아요 — 전화당직은 ‘없음’으로 둡니다.";
-          }
-        };
-        selM.addEventListener("change", syncPair);
-        if (!dayPhone.length) syncPair();
-      }
+      /* 📞 민원실·전화당직은 서로 연동하지 않습니다.
+         (예전에는 민원실 담당자를 고르면 짝 규칙으로 전화당직이 자동으로 바뀌었지만,
+          현장에서는 두 자리를 각자 사정에 맞춰 따로 고르기를 원해서 자동 맞춤을 뺐습니다.
+          두 칸의 값은 저장할 때 각각 그대로 저장됩니다 — 저장 로직도 손대지 않습니다.) */
       /* ⛴️ 출장 섬 · 배편 선택 — 일정 종류에 따라 섬 목록이 다릅니다
          (1박 섬: 백령·대청·소청 / 당일 섬: 연평·덕적·자월·이작·승봉).
          섬을 누르면 그 섬의 **가는 배편(인천 출발)** 과 **돌아오는 배편(섬→인천)** 두 줄이 열리고,
