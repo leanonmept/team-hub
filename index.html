@@ -4842,7 +4842,11 @@ function todayLineHtml() {
   const TORDER = ["duty", "overnight_island", "day_island", "edu"];
   const list = entriesOn(ds)
     .filter(e => TORDER.indexOf(e.type) >= 0)
-    .sort((a, b) => TORDER.indexOf(a.type) - TORDER.indexOf(b.type));
+    .sort((a, b) => {
+      const t = TORDER.indexOf(a.type) - TORDER.indexOf(b.type);
+      if (t) return t;
+      return (isPhoneDuty(a) ? 1 : 0) - (isPhoneDuty(b) ? 1 : 0);   /* 📞 민원실 → 전화당직 */
+    });
   const head = '<span class="tday-d">오늘 ' + (now.getMonth() + 1) + "/" + now.getDate() + " (" + DAYS[now.getDay()] + ")</span>";
   let inner = "";
   if (!ev && !list.length) {
@@ -4854,7 +4858,7 @@ function todayLineHtml() {
     list.slice(0, room).forEach(e => {
       const s = STATUS[e.type] || STATUS.duty;
       const ph = isPhoneDuty(e);
-      const shortLb = ph ? "☎ 전화" : (s.short || s.label);
+      const shortLb = ph ? "전화" : (s.short || s.label);
       chips.push('<span class="tchip ' + s.cls + '" title="' + esc((ph ? "전화당직 " : (inDutyPairPeriod(entryStart(e)) && e.type === "duty" ? "민원실 " : "")) + s.label + " " + e.memberName) + '"><i>' + (ph ? "☎" : (s.mini || s.em)) + "</i>" + esc(shortLb) + " " + esc(e.memberName) + "</span>");
     });
     const rest = list.length - Math.min(list.length, room);
