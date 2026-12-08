@@ -4156,7 +4156,7 @@ function openScheduleSheet(ds, presetUid, editEntry, mode) {
           ? (editing ? "당직자 변경" : (replacing ? "당직자 변경" : (pairDay ? "민원실 · 전화당직" : "당직 등록")))
           : (editing ? (editTeam && groupEntries.length ? "일정 함께 수정" : "일정 수정") : "일정 등록")) + "</div>" +
         (pairDay && !editing
-          ? '<div class="notice-bar" style="background:#eef4ff;border-color:#bfd2ff;color:#1d4ed8">📞 이 기간은 하루에 <b>🏢 민원실 + ☎️ 전화당직</b> 두 사람이 서요. 민원실 담당자를 고르면 짝(전화당직)이 바로 맞춰지고, 둘을 따로 바꿀 수도 있습니다.</div>'
+          ? '<div class="notice-bar" style="background:#eef4ff;border-color:#bfd2ff;color:#1d4ed8">☎️ 이 기간은 하루에 <b>🏢 민원실 + ☎️ 전화당직</b> 두 사람이 서요. 민원실 담당자를 고르면 짝(전화당직)이 바로 맞춰지고, 둘을 따로 바꿀 수도 있습니다.</div>'
           : "") +
         (isDuty && baseEntry
           ? '<div class="duty-swap"><span class="em">🔁</span><div><b>' + esc(prevName) + ' <i>→</i> 새 담당자</b>' +
@@ -4209,7 +4209,7 @@ function openScheduleSheet(ds, presetUid, editEntry, mode) {
       desClashHtml +
       '<div id="dayList">' + listHtml + "</div>" +
       (isDuty && dutyItems.length && !dayEv ? '<div class="hint" style="margin:-2px 2px 2px">' + (pairDay
-        ? "🏢 민원실과 ☎️ 전화당직을 각각 바꾸려면 위 카드의 🗑️ 로 지우지 말고, <b>아래 칸에서 두 사람을 골라 저장</b>하는 게 간편해요."
+          ? "🏢 민원실과 ☎️ 전화당직을 각각 바꾸려면 위 카드의 🗑️ 로 지우지 말고, <b>아래 칸에서 두 사람을 골라 저장</b>하는 게 간편해요."
         : "담당자를 바꾸려면 아래 <b>당직자 변경</b>에서 새 담당자를 골라 저장하세요.") + "</div>" : "") +
       msBlock +
       eventBlock +
@@ -7963,7 +7963,7 @@ function renderDuty() {
       '<div class="legend">' + legendKeys.map(k => '<span><i class="' + STATUS[k].cls + '"></i>' + STATUS[k].em + " " + STATUS[k].label + "</span>").join("") +
         (isDuty && pairMonth ? '<span><i style="background:#eef4ff;border:1px solid #bfd2ff"></i>☎ 전화당직</span>' : "") +
         (isDuty ? '<span><i style="background:#c4b5fd"></i>🎈 행사일</span>' : "") + "</div>" +
-      (isDuty && pairMonth ? '<div class="holnote" style="margin-top:4px">📞 ' + DUTY_PAIR_FROM + " ~ " + DUTY_PAIR_TO + ' — 칸 위 🏢 민원실 · 아래 ☎ 전화당직 (날짜를 누르면 둘을 따로 바꿀 수 있어요)</div>' : "") +
+      (isDuty && pairMonth ? '<div class="holnote" style="margin-top:4px">☎️ ' + DUTY_PAIR_FROM + " ~ " + DUTY_PAIR_TO + ' — 칸 위 🏢 민원실 · 아래 ☎ 전화당직 (날짜를 누르면 둘을 따로 바꿀 수 있어요)</div>' : "") +
     "</div>" +
     (isDuty ? "" :
       '<div class="sec-title">이번 달 섬·교육 일정 ' + monthRows.length + "건" + "</div>" +
