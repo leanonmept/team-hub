@@ -10967,6 +10967,7 @@ function startSubs() {
       return { id: d.id, startDate: v.startDate || v.duty_date || "", endDate: v.endDate || v.startDate || v.duty_date || "",
         type: v.type || "duty", memberId: v.memberId || v.member_id || "", memberName: v.memberName || v.member_name || "",
         memo: v.memo || "", createdAt: toMs(v.createdAt),
+        dutyRole: v.dutyRole === "phone" ? "phone" : (v.dutyRole === "minwon" ? "minwon" : ""),   /* 📞 민원실 · 전화당직 */
         history: Array.isArray(v.history) ? v.history : [],
         previousMemberName: v.previousMemberName || "", updatedByName: v.updatedByName || "",
         updatedAt: v.updatedAt ? toMs(v.updatedAt) : 0 };
