@@ -4047,14 +4047,18 @@ function openScheduleSheet(ds, presetUid, editEntry, mode) {
   }
   const memberOptions = poolList
     .map(m => '<option value="' + m.uid + '"' + (m.uid === curMemberId ? " selected" : "") + ">" + esc(m.name) + (m.custom ? " (직접 추가)" : (m.position ? " · " + esc(m.position) : "")) + "</option>").join("");
-  /* 📞 민원실·전화당직 고르는 칸 — none=true 면 '없음' 선택지도 둔다(전화당직 비우기) */
-  const dutyPickOptions = (curId, none) => {
+  /* 📞 민원실·전화당직 고르는 칸 — none=true 면 '없음' 선택지도 둔다(전화당직 비우기)
+     needPick=true 면 아직 아무도 없을 때 '— 고르세요 —' 를 맨 앞에 둔다. (민원실은 반드시
+     한 명이어야 하는데, 빈 칸을 그대로 두면 브라우저가 명단 첫 사람을 자동 선택해 버려서
+     전화당직만 고쳐 저장해도 엉뚱한 사람이 민원실로 저장될 수 있었습니다.) */
+  const dutyPickOptions = (curId, none, needPick) => {
     const list = poolList.slice();
     if (curId && !list.some(m => m.uid === curId)) {
       const ex = rosterMember(curId);
       if (ex) list.push(ex);
     }
-    return (none ? '<option value=""' + (curId ? "" : " selected") + '>— 없음 —</option>' : "") +
+    return (needPick && !curId ? '<option value="" selected>— 고르세요 —</option>' : "") +
+      (none ? '<option value=""' + (curId ? "" : " selected") + '>— 없음 —</option>' : "") +
       list.map(m => '<option value="' + m.uid + '"' + (m.uid === curId ? " selected" : "") + ">" + esc(m.name) + (m.position ? " · " + esc(m.position) : "") + "</option>").join("");
   };
 
@@ -4165,7 +4169,7 @@ function openScheduleSheet(ds, presetUid, editEntry, mode) {
               : "저장하면 " + esc(prevName) + ' 님은 이 날 당직에서 빠지고 <b>새 담당자 1명만</b> 달력에 표시됩니다. 변경 이력은 그대로 남아요.') + '</p></div></div>'
           : "") +
         (pairDay && !editing
-          ? '<div class="field" id="memberField"><label>🏢 민원실 담당자</label><select id="schMemberMinwon">' + dutyPickOptions(dayMinwon[0] ? dayMinwon[0].memberId : "", false) + "</select></div>" +
+          ? '<div class="field" id="memberField"><label>🏢 민원실 담당자</label><select id="schMemberMinwon">' + dutyPickOptions(dayMinwon[0] ? dayMinwon[0].memberId : "", false, true) + "</select></div>" +
             '<div class="field"><label>☎️ 전화당직 담당자 <span class="opt">따로 선택</span></label><select id="schMemberPhone">' + dutyPickOptions(dayPhone[0] ? dayPhone[0].memberId : "", true) + "</select>" +
             '<div class="hint" id="pairHint">민원실과 전화당직은 각각 따로 저장됩니다. 전화당직이 없으면 ‘없음’으로 두세요.</div></div>'
           : '<div class="field" id="memberField"' + (teamMulti ? ' style="display:none"' : "") + '><label>' + (isDuty && baseEntry ? "바꿀 담당자" : "팀원") + '</label><select id="schMember"' + (canAssign ? "" : " disabled") + ">" + memberOptions + "</select>" +
@@ -4209,8 +4213,8 @@ function openScheduleSheet(ds, presetUid, editEntry, mode) {
       desClashHtml +
       '<div id="dayList">' + listHtml + "</div>" +
       (isDuty && dutyItems.length && !dayEv ? '<div class="hint" style="margin:-2px 2px 2px">' + (pairDay
-          ? "🏢 민원실과 ☎️ 전화당직을 각각 바꾸려면 위 카드의 🗑️ 로 지우지 말고, <b>아래 칸에서 두 사람을 골라 저장</b>하는 게 간편해요."
-        : "담당자를 바꾸려면 아래 <b>당직자 변경</b>에서 새 담당자를 골라 저장하세요.") + "</div>" : "") +
+          ? "🏢 민원실 · ☎️ 전화당직은 <b>팀원 누구나</b> 바꿀 수 있어요. 위 카드의 🗑️ 로 지우지 말고, <b>아래 칸에서 두 사람을 골라 저장</b>하는 게 간편해요."
+        : "담당자는 <b>팀원 누구나</b> 바꿀 수 있어요. 아래 <b>당직자 변경</b>에서 새 담당자를 골라 저장하세요.") + "</div>" : "") +
       msBlock +
       eventBlock +
       formHtml,
