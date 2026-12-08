@@ -1149,6 +1149,10 @@ mark.hl{background:#fff0ae;color:inherit;border-radius:3px;padding:0 1px;font-we
 .cal.fivecol .day .dpill.duty.mine{background:#1e3a5f;color:#fff;border-color:#1e3a5f;box-shadow:none}
 .cal.fivecol .day .dpill.duty.des,.cal.fivecol .day .dpill.duty.mine.des{background:#f1f5f9;color:#334155;border-color:#e2e8f0;box-shadow:none}
 .cal.fivecol .day .dpill.duty.mine.des{background:#1e3a5f;color:#fff;border-color:#1e3a5f}
+/* 📞 ☎️ 전화당직 — 민원실(위 줄)보다 한 단계 작은 연파랑 알약, 앞에 ☎ */
+.cal.fivecol .day .dpill.duty.phone{font-size:calc(11px * var(--fs,1));line-height:1.2;padding:2px 1px;background:#eef4ff;color:#1d4ed8;border-color:#bfd2ff;letter-spacing:-.06em}
+.cal.fivecol .day .dpill.duty.phone .em{font-size:calc(9.5px * var(--fs,1));margin-right:0}
+.cal.fivecol .day .dpill.duty.phone.mine{background:#1d4ed8;color:#fff;border-color:#1d4ed8}
 /* ✨ 오늘 칸 (당직 달력) — 내 당직 칸 색보다 우선 */
 .cal.fivecol .day.today:not(.out){background:#eff6ff;border:2px solid #2563eb;box-shadow:none}
 .cal.fivecol .day.hasmine.today:not(.out){background:#eff6ff;border-color:#2563eb}
@@ -1256,6 +1260,10 @@ mark.hl{background:#fff0ae;color:inherit;border-radius:3px;padding:0 1px;font-we
 /* 이름은 칸 아래쪽에 고정 — 등판이 위로 빠져 이름 자리를 넓게 */
 #printSheet .psd-name{position:absolute;left:1.5mm;right:1.5mm;bottom:1.7mm;font-size:20pt;font-weight:800;color:#0f1722;letter-spacing:-.04em;line-height:1.12;word-break:keep-all}
 #printSheet .psd-name.none{font-size:8pt;font-weight:700;color:#b6bdc9;letter-spacing:0;bottom:1.9mm}
+/* 📞 두 사람이 서는 날 — ☎ 전화당직(작은 파랑) 위 · 🏢 민원실(큰 글씨) 아래 */
+#printSheet .psd-names{position:absolute;left:1.5mm;right:1.5mm;bottom:1.7mm;line-height:1.1}
+#printSheet .psd-names .psd-name{position:static;left:auto;right:auto;bottom:auto}
+#printSheet .psd-names .psd-name.phone{font-size:12pt;font-weight:800;color:#1d4ed8;letter-spacing:-.04em}
 /* 등판 — 날짜·요일 바로 옆(칸 상단) */
 #printSheet .psd-badge{display:inline-block;font-size:7.6pt;font-weight:800;color:#b91c1c;background:#fee2e2;border:.6pt solid #fecaca;border-radius:1.4mm;padding:.5mm 1.6mm;margin-left:.8mm;line-height:1.15}
 #printSheet .ps-foot{display:flex;align-items:flex-start;justify-content:space-between;gap:8mm;margin-top:2.4mm;padding-top:1.6mm;border-top:.6pt solid #cfd6e2;font-size:7.8pt;color:#5c6577;line-height:1.55}
@@ -2872,7 +2880,7 @@ function designatedOnBoardDays(fromDs, toDs) {
   designatedMembers().forEach(m => { byUid[m.uid] = m; });
   const seen = {}, out = [];
   (S.duty || []).forEach(e => {
-    if (e.type !== "duty" || !byUid[e.memberId]) return;
+    if (e.type !== "duty" || isPhoneDuty(e) || !byUid[e.memberId]) return;
     const ds = entryStart(e);
     if (!ds || ds < fromDs || ds > toDs || seen[ds]) return;
     if (!isBoardDay(ds)) return;
@@ -3217,9 +3225,53 @@ function rosterMembers() {
   return rosterAll().filter(m => ex.indexOf(m.uid) < 0 && !isDutyExemptPosition(m.position) && !(m.custom && customNameIsMember(m.name)));
 }
 
+/* =====================================================================
+   📞 2인 당직 — 민원실 + 전화당직 (2026-12-14 ~ 2027-01-31)
+   · 이 기간에는 하루에 두 사람이 당직을 섭니다.
+       기존 당직자 = 🏢 민원실 / 그 사람의 짝 = ☎️ 전화당직
+   · 저장은 duty_schedules 에 두 건 — type 은 똑같이 'duty' 이고
+     dutyRole('minwon' | 'phone')로 역할을 구분합니다.
+     (문서 id = 날짜_담당자_duty, 전화당직은 …_duty_phone — 같은 날 두 명이 겹치지 않음)
+   · 기간 밖 날짜나 dutyRole 이 없는 예전 일정은 모두 '민원실'로 봅니다.
+   · 짝 규칙
+       김세련 ↔ 임선옥 / 김영환 ↔ 이상원 / 문영혜 ↔ 최재원 / 안지현 ↔ 이성희
+       최예원 → 황지목 → 홍성애 → 최예원 (세 사람이 도는 짝)
+   ===================================================================== */
+const DUTY_PAIR_FROM = "2026-12-14";
+const DUTY_PAIR_TO = "2027-01-31";
+const DUTY_ROLE_LABEL = { minwon: "민원실", phone: "전화당직" };
+const DUTY_PHONE_PAIRS = {
+  "김세련": "임선옥", "임선옥": "김세련",
+  "김영환": "이상원", "이상원": "김영환",
+  "문영혜": "최재원", "최재원": "문영혜",
+  "안지현": "이성희", "이성희": "안지현",
+  "최예원": "황지목", "황지목": "홍성애", "홍성애": "최예원"
+};
+function inDutyPairPeriod(ds) { const s = String(ds || ""); return s >= DUTY_PAIR_FROM && s <= DUTY_PAIR_TO; }
+function dutyRoleOf(e) { return (e && e.dutyRole === "phone") ? "phone" : "minwon"; }
+function isPhoneDuty(e) { return !!e && e.type === "duty" && e.dutyRole === "phone"; }
+function dutyRoleLabel(e) { return DUTY_ROLE_LABEL[dutyRoleOf(e)]; }
+function dutyRoleName(ds, e) { return (e && e.type === "duty" && inDutyPairPeriod(ds)) ? dutyRoleLabel(e) : ""; }
+function phoneDutyNameOf(name) { return DUTY_PHONE_PAIRS[String(name || "").replace(/\s+/g, "").trim()] || ""; }
+function phoneDutyMemberOf(name) {
+  const pn = phoneDutyNameOf(name);
+  return pn ? (rosterAll().filter(m => String(m.name).replace(/\s+/g, "").trim() === pn)[0] || null) : null;
+}
+/* 그 날 그 역할의 당직 항목 */
+function dutyEntryOn(ds, role) {
+  return (S.duty || []).filter(e => e.type === "duty" && entryStart(e) === ds && dutyRoleOf(e) === role)[0] || null;
+}
+/* 화면·인쇄에 쓰는 짧은 이름표 — 민원실/전화당직 구분 */
+function dutySubLabel(e) {
+  if (!e || e.type !== "duty") return (STATUS[e && e.type] || STATUS.duty).label;
+  const r = inDutyPairPeriod(entryStart(e)) ? dutyRoleOf(e) : "";
+  return r === "phone" ? "전화당직" : (r === "minwon" ? "민원실 당직" : "당직");
+}
+
 /* 배정 계획 -------------------------------------------------------------- */
+/* 순번은 🏢 민원실 담당자 기준 — ☎️ 전화당직 항목은 순번에 끼지 않습니다 */
 function lastDutyBefore(ds) {
-  const list = S.duty.filter(e => e.type === "duty" && entryStart(e) < ds)
+  const list = S.duty.filter(e => e.type === "duty" && !isPhoneDuty(e) && entryStart(e) < ds)
     .sort((a, b) => entryStart(a) < entryStart(b) ? 1 : entryStart(a) > entryStart(b) ? -1 : 0);
   return list[0] || null;
 }
@@ -3257,7 +3309,9 @@ function buildDutyPlan(fromDs, toDs, startUid) {
         if (k >= 0) pick = k;
       }
       const m = pend.splice(pick, 1)[0];
-      rows.push({ ds: ds, uid: m.uid, name: m.name });
+      /* 📞 짝이 있는 기간이면 그 사람의 짝을 전화당직으로 함께 계획합니다 */
+      const pm = inDutyPairPeriod(ds) ? phoneDutyMemberOf(m.name) : null;
+      rows.push({ ds: ds, uid: m.uid, name: m.name, phoneUid: pm ? pm.uid : "", phoneName: pm ? pm.name : "" });
       pend.push(m);
     }
     ds = addDays(ds, 1);
@@ -3269,7 +3323,7 @@ function buildDutyPlan(fromDs, toDs, startUid) {
 function defaultStartUid(fromDs) {
   const roster = rosterMembers();
   if (!roster.length) return "";
-  const on = S.duty.filter(e => e.type === "duty" && entryStart(e) === fromDs)[0];
+  const on = S.duty.filter(e => e.type === "duty" && !isPhoneDuty(e) && entryStart(e) === fromDs)[0];
   if (on && roster.some(m => m.uid === on.memberId)) return on.memberId;
   const last = lastDutyBefore(fromDs);
   if (last) {
@@ -3279,33 +3333,48 @@ function defaultStartUid(fromDs) {
   return roster[0].uid;
 }
 
-/* 계획 적용 — onlyEmpty: 이미 등록된 날짜는 건드리지 않음(다음 달 생성) */
+/* 계획 적용 — onlyEmpty: 이미 등록된 날짜는 건드리지 않음(다음 달 생성)
+   📞 짝이 있는 기간에는 같은 날 ☎️ 전화당직 항목도 함께 맞춥니다. */
 async function applyDutyPlan(rows, onlyEmpty) {
-  let created = 0, replaced = 0, kept = 0;
+  let created = 0, replaced = 0, kept = 0, phoneSet = 0;
   PUSH_MUTE++;            /* 한 달치 일괄 배정 — 알림은 따로 한 번만 */
   try {
   for (const r of rows) {
-    const existing = S.duty.filter(e => e.type === "duty" && entryStart(e) === r.ds);
-    if (existing.some(e => e.memberId === r.uid)) { kept++; continue; }
-    if (existing.length && onlyEmpty) { kept++; continue; }
-    for (const e of existing) await dbDeleteEntry(e.id);
-    await dbSaveEntry({ startDate: r.ds, endDate: r.ds, type: "duty", memberId: r.uid, memberName: r.name, memo: "" });
-    existing.length ? replaced++ : created++;
+    const pairDay = inDutyPairPeriod(r.ds);
+    const existing = S.duty.filter(e => e.type === "duty" && !isPhoneDuty(e) && entryStart(e) === r.ds);
+    if (existing.some(e => e.memberId === r.uid)) { kept++; }
+    else if (existing.length && onlyEmpty) { kept++; }
+    else {
+      for (const e of existing) await dbDeleteEntry(e.id);
+      await dbSaveEntry({ startDate: r.ds, endDate: r.ds, type: "duty", memberId: r.uid, memberName: r.name, memo: "", dutyRole: pairDay ? "minwon" : "" });
+      existing.length ? replaced++ : created++;
+    }
+    /* ☎️ 전화당직 — 민원실 담당자의 짝. 저장된 전화당직이 없을 때만 새로 넣습니다 */
+    const pn = pairDay ? (r.phoneName || phoneDutyNameOf(r.name)) : "";
+    if (!pn) continue;
+    const pm = r.phoneUid ? ({ uid: r.phoneUid, name: pn }) : phoneDutyMemberOf(r.name);
+    if (!pm) continue;
+    const exP = S.duty.filter(e => e.type === "duty" && isPhoneDuty(e) && entryStart(e) === r.ds);
+    if (exP.some(e => e.memberId === pm.uid)) continue;
+    if (exP.length && onlyEmpty) continue;
+    for (const e of exP) await dbDeleteEntry(e.id);
+    await dbSaveEntry({ startDate: r.ds, endDate: r.ds, type: "duty", memberId: pm.uid, memberName: pm.name, memo: "", dutyRole: "phone" });
+    phoneSet++;
   }
   } finally { PUSH_MUTE--; }
   /* 🔔 나머지 팀원에게는 한 번만 알립니다(한 명씩 쏘면 알림이 쏟아져요) */
-  if (created + replaced > 0) {
+  if (created + replaced + phoneSet > 0) {
     try {
       pushNotify({
         type: "duty",
         title: "📅 당직 배정이 바뀌었어요",
-        body: "새로 " + (created + replaced) + "일이 잡혔어요 · 앱에서 내 당직을 확인해 주세요",
+        body: "새로 " + (created + replaced + phoneSet) + "일이 잡혔어요 · 앱에서 내 당직을 확인해 주세요",
         url: "./#duty",
         tag: "th-duty-plan"
       });
     } catch (e) {}
   }
-  return { created: created, replaced: replaced, kept: kept };
+  return { created: created, replaced: replaced, kept: kept, phoneSet: phoneSet };
 }
 
 /* 한국 시간(KST) 기준 시각 — 기기 시간대와 무관하게 24일 00:00을 판단 */
@@ -3318,7 +3387,7 @@ function nextMonthInfo() {
   const now = kstNow();
   const d = new Date(now.getFullYear(), now.getMonth() + 1, 1);
   const from = ymd(d), to = ymd(new Date(d.getFullYear(), d.getMonth() + 1, 0));
-  const duties = S.duty.filter(e => e.type === "duty" && entryStart(e) >= from && entryStart(e) <= to);
+  const duties = S.duty.filter(e => e.type === "duty" && !isPhoneDuty(e) && entryStart(e) >= from && entryStart(e) <= to);
   return {
     y: d.getFullYear(), m: d.getMonth(), label: (d.getMonth() + 1) + "월",
     from: from, to: to, count: duties.length, roster: rosterMembers().length,
@@ -3483,7 +3552,7 @@ function openRosterSheet(editId) {
 /* 재배정 시트 — 시작일 지정 → 기존/변경 비교 → 적용 ------------------------ */
 function openRebalanceSheet() {
   const info = nextMonthInfo();
-  const lastDutyDs = S.duty.filter(e => e.type === "duty").map(entryStart).sort().pop() || "";
+  const lastDutyDs = S.duty.filter(e => e.type === "duty" && !isPhoneDuty(e)).map(entryStart).sort().pop() || "";
   const endOfMonth = ds => { const d = new Date(ds + "T00:00:00"); return ymd(new Date(d.getFullYear(), d.getMonth() + 1, 0)); };
   let start = info.from;
   let end = (lastDutyDs && lastDutyDs > start) ? endOfMonth(lastDutyDs) : info.to;
@@ -3500,7 +3569,7 @@ function openRebalanceSheet() {
     const plan = buildDutyPlan(start, end, startUid);
     const changes = [];
     plan.rows.forEach(r => {
-      const cur = S.duty.filter(e => e.type === "duty" && entryStart(e) === r.ds)[0];
+      const cur = S.duty.filter(e => e.type === "duty" && !isPhoneDuty(e) && entryStart(e) === r.ds)[0];
       if (!cur || cur.memberId !== r.uid) changes.push({ ds: r.ds, old: cur ? cur.memberName : "", name: r.name, uid: r.uid });
     });
     return { plan: plan, changes: changes };
@@ -3780,7 +3849,7 @@ function customMergePlan() {
       if (e.type !== "duty" && !isAdmin()) return { e: e, act: null };
       if (all.some(x => x.id !== e.id && x.memberId === user.uid && x.type === e.type && entryStart(x) === entryStart(e)))
         return { e: e, act: "drop" };
-      if (e.type === "duty" && all.some(x => x.id !== e.id && x.type === "duty" && x.memberId !== e.memberId && entryStart(x) === entryStart(e)))
+      if (e.type === "duty" && all.some(x => x.id !== e.id && x.type === "duty" && dutyRoleOf(x) === dutyRoleOf(e) && x.memberId !== e.memberId && entryStart(x) === entryStart(e)))
         return { e: e, act: "hold" };
       return { e: e, act: "move" };
     });
@@ -3922,15 +3991,20 @@ function openScheduleSheet(ds, presetUid, editEntry, mode) {
      하단 폼을 '당직자 변경(교체)' 모드로 연다. 저장하면 기존 담당자 항목이 제거되고
      새 담당자 1명만 남으며, 누가→누구로·언제·누가 바꿨는지는 history 에 남는다. */
   const dayDuty = isDuty ? entries.filter(e => e.type === "duty") : [];
-  const replacing = (!editing && isDuty && dayDuty.length) ? (dayDuty[0] || null) : null;
+  /* 📞 2026-12-14 ~ 2027-01-31 — 하루에 🏢 민원실 · ☎️ 전화당직 두 사람 */
+  const pairDay = isDuty && inDutyPairPeriod(ds);
+  const dayMinwon = dayDuty.filter(e => !isPhoneDuty(e));
+  const dayPhone = dayDuty.filter(e => isPhoneDuty(e));
+  const replacing = (!editing && isDuty && dayDuty.length && !pairDay) ? (dayDuty[0] || null) : null;
   const baseEntry = editing || replacing;
   const prevName = baseEntry ? ((memberOf(baseEntry.memberId) || rosterMember(baseEntry.memberId) || {}).name || baseEntry.memberName || "팀원") : "";
   /* 상세 시트의 '이 날의 당직' 카드 = 당직자만 (등판·의소기한·조사기한은 아래 별도 영역) */
-  const dutyItems = isDuty ? entries.filter(e => e.type === "duty") : entries;
+  const dutyItems = isDuty ? entries.filter(e => e.type === "duty").slice()
+    .sort((a, b) => (isPhoneDuty(a) ? 1 : 0) - (isPhoneDuty(b) ? 1 : 0)) : entries;
   const msItems = isDuty ? msOn(ds) : [];
   /* 🖋️ 등판일(📋)에 지명자(간사·간사보조)가 당직으로 잡혀 있으면 위에서 분명하게 알립니다 */
   const boardHit = (isDuty && isBoardDay(ds))
-    ? designatedMembers().filter(dm => entries.some(e => e.type === "duty" && e.memberId === dm.uid))
+    ? designatedMembers().filter(dm => entries.some(e => e.type === "duty" && !isPhoneDuty(e) && e.memberId === dm.uid))
     : [];
   const desClashHtml = boardHit.length
     ? '<div class="notice-bar" style="background:#fff1f1;border-color:#fecaca;color:#b91c1c">⚠️ 이 날은 📋 ' + esc(boardRoundLabel(ds)) + '이에요. ' + esc(boardHit.map(dm => EXEC_ROLES[dm.execRole] + " " + dm.name).join(" · ")) + ' 님이 당직으로 잡혀 있어요 — 간사·간사보조는 등판날에 당직을 배정하지 않는 것이 원칙이에요. 아래에서 다른 팀원으로 바꿔 주세요.</div>'
@@ -3947,9 +4021,13 @@ function openScheduleSheet(ds, presetUid, editEntry, mode) {
         (hist.length > 3 ? '<div class="dmore">이전 이력 ' + (hist.length - 3) + '건 더</div>' : "") + "</div>"
       : "";
     const span = entryEnd(e) !== entryStart(e) ? ' <span style="font-size:calc(10px * var(--fs,1));color:var(--ink3)">' + shortDate(entryStart(e)) + "~" + shortDate(entryEnd(e)) + "</span>" : "";
+    /* 📞 두 사람이 서는 기간에는 🏢 민원실 · ☎️ 전화당직을 색과 문구로 구분합니다 */
+    const phRole = isDuty && isPhoneDuty(e);
+    const badgeBg = !isDuty ? (s.cls === "island-night" ? "#333a9e" : s.cls === "island-day" ? "#0ea5e9" : s.cls === "duty" ? "#e07a00" : "#059669") : (phRole ? "#2563eb" : "#e07a00");
+    const badgeTxt = (isDuty && pairDay) ? (phRole ? "☎ 전화당직" : "🏢 민원실") : (s.em + " " + s.label);
     return '<div class="duty-item">' +
       avatarHtml(mm ? mm.name : e.memberName, "", mm ? mm.uid : "") +
-      '<div class="di"><b><span class="nm">' + esc(mm ? mm.name : e.memberName) + "</span>" + (isDuty && isDesignated(e.memberId) ? " " + execPill(execRoleOf(e.memberId)) : "") + ' <span class="type-badge" style="background:' + (s.cls === "island-night" ? "#333a9e" : s.cls === "island-day" ? "#0ea5e9" : s.cls === "duty" ? "#e07a00" : "#059669") + '">' + s.em + " " + s.label + "</span>" + span + "</b>" +
+      '<div class="di"><b><span class="nm">' + esc(mm ? mm.name : e.memberName) + "</span>" + (isDuty && isDesignated(e.memberId) && !phRole ? " " + execPill(execRoleOf(e.memberId)) : "") + ' <span class="type-badge" style="background:' + badgeBg + '">' + badgeTxt + "</span>" + span + "</b>" +
       (e.memo ? "<p>" + esc(e.memo) + "</p>" : "") + histHtml + "</div>" +
       /* 🛡️ 당직 카드는 아래 '당직자 변경' 폼에서만 바꾸므로 ✏️ 를 두지 않습니다(중복 제거). ⛴️ 섬·교육은 ✏️ 유지 */
       (editable && !isDuty ? '<button class="btn sm ghost" data-edit="' + e.id + '" aria-label="일정 수정" title="일정 수정">' + ICON.pencil + "</button>" : "") +
@@ -3969,6 +4047,16 @@ function openScheduleSheet(ds, presetUid, editEntry, mode) {
   }
   const memberOptions = poolList
     .map(m => '<option value="' + m.uid + '"' + (m.uid === curMemberId ? " selected" : "") + ">" + esc(m.name) + (m.custom ? " (직접 추가)" : (m.position ? " · " + esc(m.position) : "")) + "</option>").join("");
+  /* 📞 민원실·전화당직 고르는 칸 — none=true 면 '없음' 선택지도 둔다(전화당직 비우기) */
+  const dutyPickOptions = (curId, none) => {
+    const list = poolList.slice();
+    if (curId && !list.some(m => m.uid === curId)) {
+      const ex = rosterMember(curId);
+      if (ex) list.push(ex);
+    }
+    return (none ? '<option value=""' + (curId ? "" : " selected") + '>— 없음 —</option>' : "") +
+      list.map(m => '<option value="' + m.uid + '"' + (m.uid === curId ? " selected" : "") + ">" + esc(m.name) + (m.position ? " · " + esc(m.position) : "") + "</option>").join("");
+  };
 
   const dayMine = entries.filter(e => e.memberId === target)[0];
   const curType = editing ? editing.type : (isDuty ? "duty" : (dayMine ? dayMine.type : ""));
@@ -4065,14 +4153,23 @@ function openScheduleSheet(ds, presetUid, editEntry, mode) {
       ? '<div class="hint" style="margin:10px 2px 0">행사일에는 당직을 등록하지 않습니다. 등록하려면 위에서 행사일을 삭제해 주세요.</div>'
       : '<div class="hr"></div>' +
         '<div class="sec-title" style="margin-top:0">' + (isDuty
-          ? (editing ? "당직자 변경" : (replacing ? "당직자 변경" : "당직 등록"))
+          ? (editing ? "당직자 변경" : (replacing ? "당직자 변경" : (pairDay ? "민원실 · 전화당직" : "당직 등록")))
           : (editing ? (editTeam && groupEntries.length ? "일정 함께 수정" : "일정 수정") : "일정 등록")) + "</div>" +
+        (pairDay && !editing
+          ? '<div class="notice-bar" style="background:#eef4ff;border-color:#bfd2ff;color:#1d4ed8">📞 이 기간은 하루에 <b>🏢 민원실 + ☎️ 전화당직</b> 두 사람이 서요. 민원실 담당자를 고르면 짝(전화당직)이 바로 맞춰지고, 둘을 따로 바꿀 수도 있습니다.</div>'
+          : "") +
         (isDuty && baseEntry
           ? '<div class="duty-swap"><span class="em">🔁</span><div><b>' + esc(prevName) + ' <i>→</i> 새 담당자</b>' +
-            '<p>저장하면 ' + esc(prevName) + ' 님은 이 날 당직에서 빠지고 <b>새 담당자 1명만</b> 달력에 표시됩니다. 변경 이력은 그대로 남아요.</p></div></div>'
+            '<p>' + (pairDay
+              ? "저장하면 이 역할(" + esc(editing ? dutyRoleLabel(editing) : "당직") + ")의 담당자만 바뀝니다. 다른 역할은 그대로 남고 변경 이력도 남아요."
+              : "저장하면 " + esc(prevName) + ' 님은 이 날 당직에서 빠지고 <b>새 담당자 1명만</b> 달력에 표시됩니다. 변경 이력은 그대로 남아요.') + '</p></div></div>'
           : "") +
-        '<div class="field" id="memberField"' + (teamMulti ? ' style="display:none"' : "") + '><label>' + (isDuty && baseEntry ? "바꿀 담당자" : "팀원") + '</label><select id="schMember"' + (canAssign ? "" : " disabled") + ">" + memberOptions + "</select>" +
-          (canAssign ? "" : '<div class="hint">본인 일정만 등록할 수 있어요. 다른 팀원 지정은 ' + (isDuty ? "관리자·당직 관리 권한자" : "관리자") + '만 가능합니다.</div>') + "</div>" +
+        (pairDay && !editing
+          ? '<div class="field" id="memberField"><label>🏢 민원실 담당자</label><select id="schMemberMinwon">' + dutyPickOptions(dayMinwon[0] ? dayMinwon[0].memberId : "", false) + "</select></div>" +
+            '<div class="field"><label>☎️ 전화당직 담당자 <span class="opt">짝</span></label><select id="schMemberPhone">' + dutyPickOptions(dayPhone[0] ? dayPhone[0].memberId : "", true) + "</select>" +
+            '<div class="hint" id="pairHint">민원실 담당자의 짝이 없으면 ‘없음’으로 두세요.</div></div>'
+          : '<div class="field" id="memberField"' + (teamMulti ? ' style="display:none"' : "") + '><label>' + (isDuty && baseEntry ? "바꿀 담당자" : "팀원") + '</label><select id="schMember"' + (canAssign ? "" : " disabled") + ">" + memberOptions + "</select>" +
+            (canAssign ? "" : '<div class="hint">본인 일정만 등록할 수 있어요. 다른 팀원 지정은 ' + (isDuty ? "관리자·당직 관리 권한자" : "관리자") + '만 가능합니다.</div>') + "</div>") +
         teamFieldHtml +
         typeBlock +
         /* 📅 시작일 — 예전에는 '달력에서 누른 날'로만 정해지고 화면에 보이지 않아서,
@@ -4108,15 +4205,17 @@ function openScheduleSheet(ds, presetUid, editEntry, mode) {
     body:
       (editing ? '<div class="notice-bar" style="margin-bottom:12px">✏️ 기존 일정을 수정하고 있어요.</div>' : "") +
       (editTeam && groupEntries.length ? '<div class="notice-bar" id="teamEditNotice" style="margin-bottom:12px;background:#eef8fb;border-color:#cbe8f1;color:#0b6d8f">👥 <b>2인 1조 함께 수정</b> (선택한 팀원 일정이 한 번에 바뀌어요)</div>' : "") +
-      '<div class="sec-title" style="margin-top:0">이 날의 ' + (isDuty ? "당직" : "섬·교육 일정") + " " + dutyItems.length + "건</div>" +
+      '<div class="sec-title" style="margin-top:0">이 날의 ' + (isDuty ? "당직" : "섬·교육 일정") + " " + dutyItems.length + "건" + (pairDay ? " · 민원실 + 전화당직" : "") + "</div>" +
       desClashHtml +
       '<div id="dayList">' + listHtml + "</div>" +
-      (isDuty && dutyItems.length && !dayEv ? '<div class="hint" style="margin:-2px 2px 2px">담당자를 바꾸려면 아래 <b>당직자 변경</b>에서 새 담당자를 골라 저장하세요.</div>' : "") +
+      (isDuty && dutyItems.length && !dayEv ? '<div class="hint" style="margin:-2px 2px 2px">' + (pairDay
+        ? "🏢 민원실과 ☎️ 전화당직을 각각 바꾸려면 위 카드의 🗑️ 로 지우지 말고, <b>아래 칸에서 두 사람을 골라 저장</b>하는 게 간편해요."
+        : "담당자를 바꾸려면 아래 <b>당직자 변경</b>에서 새 담당자를 골라 저장하세요.") + "</div>" : "") +
       msBlock +
       eventBlock +
       formHtml,
     footer: (isDuty && dayEv && !editing && !replacing) ? "" : '<button class="btn" id="schSave">' + (isDuty
-      ? (baseEntry ? "담당자 변경 저장" : "당직 등록")
+      ? (baseEntry ? "담당자 변경 저장" : (pairDay ? "민원실 · 전화당직 저장" : "당직 등록"))
       : (editing ? "수정 저장" : "일정 등록")) + "</button>",
     onMount: root => {
       let picked = typeKeys.indexOf(curType) >= 0 ? curType : (isDuty ? "duty" : "");
@@ -4292,6 +4391,23 @@ function openScheduleSheet(ds, presetUid, editEntry, mode) {
         });
       }
       if (teamMulti) syncTeam();
+      /* 📞 민원실 담당자를 고르면 전화당직(짝)을 바로 맞춰 줍니다 — 짝이 없는 사람이면 '없음' */
+      const selM = $("#schMemberMinwon", root), selP = $("#schMemberPhone", root), pairHint = $("#pairHint", root);
+      if (selM && selP) {
+        const syncPair = () => {
+          const nm = memberOf(selM.value) || rosterMember(selM.value);
+          const pm = nm ? phoneDutyMemberOf(nm.name) : null;
+          if (pm) {
+            selP.value = pm.uid;
+            if (pairHint) pairHint.textContent = "☎ 짝 규칙에 따라 " + nm.name + " 님의 전화당직은 " + pm.name + " 님으로 맞춰어요.";
+          } else {
+            selP.value = "";
+            if (pairHint) pairHint.textContent = (nm ? nm.name : "이") + " 님의 짝이 정해져 있지 않아요 — 전화당직은 ‘없음’으로 둡니다.";
+          }
+        };
+        selM.addEventListener("change", syncPair);
+        if (!dayPhone.length) syncPair();
+      }
       /* ⛴️ 출장 섬 · 배편 선택 — 일정 종류에 따라 섬 목록이 다릅니다
          (1박 섬: 백령·대청·소청 / 당일 섬: 연평·덕적·자월·이작·승봉).
          섬을 누르면 그 섬의 **가는 배편(인천 출발)** 과 **돌아오는 배편(섬→인천)** 두 줄이 열리고,
@@ -4589,6 +4705,34 @@ function openScheduleSheet(ds, presetUid, editEntry, mode) {
             : done.join(" · ") + " · " + STATUS[picked].label + " 일정을 " + (done.length > 1 ? "한 번에 " : "") + "저장했어요");
           return;
         }
+        /* 📞 민원실 + 전화당직 — 두 칸을 한 번에 저장합니다 */
+        if (pairDay && !editing) {
+          const selM = $("#schMemberMinwon", root), selP = $("#schMemberPhone", root);
+          const whoM = selM ? (selM.value || "") : "";
+          const whoP = selP ? (selP.value || "") : "";
+          if (!whoM) { saveBtn.disabled = false; return toast("민원실 담당자를 골라주세요"); }
+          if (whoP && whoP === whoM) { saveBtn.disabled = false; return toast("민원실과 전화당직은 서로 다른 사람이어야 해요"); }
+          const mRow = memberOf(whoM) || rosterMember(whoM);
+          const pRow = whoP ? (memberOf(whoP) || rosterMember(whoP)) : null;
+          if (!mRow) { saveBtn.disabled = false; return toast("민원실 담당자를 찾지 못했어요"); }
+          if (whoP && !pRow) { saveBtn.disabled = false; return toast("전화당직 담당자를 찾지 못했어요"); }
+          const memoP = memoInp.value.trim();
+          saveBtn.disabled = true;
+          try {
+            const curM = dayMinwon[0] || null;
+            const curP = dayPhone[0] || null;
+            await dbSaveEntry({ startDate: start, endDate: start, type: "duty", memberId: mRow.uid, memberName: mRow.name, memo: memoP, dutyRole: "minwon" }, curM ? curM.id : null, curM);
+            if (pRow) {
+              await dbSaveEntry({ startDate: start, endDate: start, type: "duty", memberId: pRow.uid, memberName: pRow.name, memo: curP ? (curP.memo || "") : "", dutyRole: "phone" }, curP ? curP.id : null, curP);
+            } else if (curP) {
+              await dbDeleteEntry(curP.id);
+            }
+            closeSheet();
+            if (S.tab === "duty") renderDuty();
+            toast("🏢 " + mRow.name + (pRow ? " · ☎ " + pRow.name : "") + " — 민원실" + (pRow ? "·전화당직" : "") + "을 저장했어요");
+          } catch (e) { saveBtn.disabled = false; toast(fbErrMsg(e)); }
+          return;
+        }
         const who = canAssign ? ($("#schMember", root).value || myUid()) : myUid();
         const mm = memberOf(who) || rosterMember(who);
         /* 🖋️ 간사·간사보조는 등판날(📋 등판)에 당직을 배정하지 않는 것이 원칙 — 넣으려 하면 한 번 확인 */
@@ -4600,6 +4744,9 @@ function openScheduleSheet(ds, presetUid, editEntry, mode) {
           memberId: who, memberName: mm ? mm.name : (S.user.name || "팀원"),
           memo: memoInp.value.trim()
         };
+        /* 🏢/☎ 역할 유지 — 전화당직을 수정할 때 민원실 칸을 건드리지 않도록 */
+        if (picked === "duty") body.dutyRole = isPhoneDuty(editing ? editing : baseEntry) ? "phone"
+          : (inDutyPairPeriod(start) || (baseEntry && baseEntry.dutyRole === "minwon") ? "minwon" : "");
         $("#schSave", root).disabled = true;
         try {
           await dbSaveEntry(body, baseEntry ? baseEntry.id : null, baseEntry);
@@ -4607,8 +4754,8 @@ function openScheduleSheet(ds, presetUid, editEntry, mode) {
           closeSheet();
           if (S.tab === "duty") renderDuty();
           toast(swapped
-            ? prevName + " → " + (mm ? mm.name : "팀원") + " 님으로 담당자를 바꿨어요"
-            : (mm ? mm.name : "팀원") + " · " + STATUS[picked].label + " 일정을 저장했어요");
+            ? prevName + " → " + (mm ? mm.name : "팀원") + " 님으로 " + (isDuty && pairDay ? dutyRoleLabel(body) + " 담당자를 " : "담당자를 ") + "바꿨어요"
+            : (mm ? mm.name : "팀원") + " · " + (isDuty ? dutySubLabel(body) : STATUS[picked].label) + " 일정을 저장했어요");
         } catch (e) { saveBtn.disabled = false; toast(fbErrMsg(e)); }
       });
     }
@@ -4617,7 +4764,13 @@ function openScheduleSheet(ds, presetUid, editEntry, mode) {
 
 /* 일정 저장 · 삭제 */
 async function dbSaveEntry(data, existingId, prevEntry) {
-  const newId = data.startDate + "_" + data.memberId + "_" + data.type;
+  /* 🏢 민원실 · ☎️ 전화당직 — 같은 날 두 건이므로 저장 id 와 중복 정리도 역할별로 나눕니다.
+     · 전화당직       : id = 날짜_담당자_duty_phone
+     · 그 외(민원실)  : id = 날짜_담당자_duty (예전 일정과 같은 형식) */
+  const roleIn = data.dutyRole != null ? String(data.dutyRole)
+    : ((prevEntry && prevEntry.dutyRole === "phone") ? "phone" : "");
+  const role = data.type === "duty" ? (roleIn === "phone" ? "phone" : (inDutyPairPeriod(data.startDate) || roleIn === "minwon" ? "minwon" : "")) : "";
+  const newId = data.startDate + "_" + data.memberId + "_" + data.type + (role === "phone" ? "_phone" : "");
   /* 담당자를 바꾸면 이력 남김 — 누가·언제·누구를 누구로 */
   let extra = {};
   if (prevEntry && data.type === "duty") {
@@ -4632,14 +4785,20 @@ async function dbSaveEntry(data, existingId, prevEntry) {
     };
   }
   const payload = Object.assign({}, data, extra);
-  /* 🛡️ 당직은 하루 1명 — 같은 날짜에 남아 있는 다른 당직 항목도 함께 정리 */
+  if (data.type === "duty") {
+    if (role) payload.dutyRole = role; else delete payload.dutyRole;
+  }
+  /* 🛡️ 같은 역할은 하루 1명 — 같은 날짜·같은 역할의 다른 당직 항목만 정리합니다
+     (☎️ 전화당직과 🏢 민원실은 같은 날 함께 있을 수 있어요) */
   const dupIds = [];
   const dupNames = [];
   if (data.type === "duty") {
     (S.duty || []).forEach(x => {
       if (!x || x.type !== "duty") return;
       if (x.id === newId || x.id === existingId) return;
-      if (entryStart(x) === data.startDate) { dupIds.push(x.id); if (x.memberName) dupNames.push(x.memberName); }
+      if (entryStart(x) === data.startDate && dutyRoleOf(x) === (role === "phone" ? "phone" : "minwon")) {
+        dupIds.push(x.id); if (x.memberName) dupNames.push(x.memberName);
+      }
     });
   }
   if (S.mode === "demo") {
@@ -4694,7 +4853,9 @@ function todayLineHtml() {
     const room = ev ? 1 : 2;
     list.slice(0, room).forEach(e => {
       const s = STATUS[e.type] || STATUS.duty;
-      chips.push('<span class="tchip ' + s.cls + '" title="' + esc(s.label + " " + e.memberName) + '"><i>' + (s.mini || s.em) + "</i>" + esc(s.short || s.label) + " " + esc(e.memberName) + "</span>");
+      const ph = isPhoneDuty(e);
+      const shortLb = ph ? "☎ 전화" : (s.short || s.label);
+      chips.push('<span class="tchip ' + s.cls + '" title="' + esc((ph ? "전화당직 " : (inDutyPairPeriod(entryStart(e)) && e.type === "duty" ? "민원실 " : "")) + s.label + " " + e.memberName) + '"><i>' + (ph ? "☎" : (s.mini || s.em)) + "</i>" + esc(shortLb) + " " + esc(e.memberName) + "</span>");
     });
     const rest = list.length - Math.min(list.length, room);
     if (rest > 0) chips.push('<span class="tchip more">+' + rest + "</span>");
@@ -7608,17 +7769,25 @@ function renderDuty() {
     const inMonth = d.getMonth() === m;
     const allRaw = inMonth ? calEntriesOn(ds) : [];
     const all = hideMulti ? allRaw.filter(e => entryEnd(e) === entryStart(e)) : allRaw;
-    /* 🛡️ 당직 달력은 맨 위 당직자, 아래에 등판·의소기한·조사기한 */
+    /* 🛡️ 당직 달력은 맨 위 당직자, 아래에 등판·의소기한·조사기한
+       📞 짝이 있는 기간은 위 🏢 민원실 · 아래 ☎️ 전화당직 순서로 두 줄 */
     const dutyAll = isDuty ? all.filter(e => e.type === "duty") : all;
     const msList = (isDuty && inMonth) ? msOn(ds) : [];
-    const list = isDuty ? dutyAll.filter(e => e.memberId === myUid()).concat(dutyAll.filter(e => e.memberId !== myUid()))
+    const list = isDuty ? dutyAll.slice().sort((a, b) => (isPhoneDuty(a) ? 1 : 0) - (isPhoneDuty(b) ? 1 : 0))
       /* 🔗 2인 1조 — 당일 섬도 한 줄로(이름 두 명이 한 배지). 상세 시트에서는 인원별로 그대로 수정·삭제 */
       : mergeTripEntries(dutyAll.filter(e => e.memberId === myUid()).concat(dutyAll.filter(e => e.memberId !== myUid())));
-    const takes = Math.min(list.length, isDuty ? 1 : 2);
+    const takes = Math.min(list.length, 2);
     const shown = list.slice(0, takes).map(e => {
       const s = STATUS[e.type] || STATUS.duty;
       const mine = e.memberId === myUid();
-      if (isDuty) return '<span class="dpill duty' + (mine ? " mine" : "") + (isDesignated(e.memberId) ? " des" : "") + '"' + (isDesignated(e.memberId) ? ' title="🖋️ 간사·간사보조 지명자"' : "") + ">" + esc(e.memberName) + "</span>";
+      if (isDuty) {
+        /* ☎️ 전화당직은 아래 줄·다른 색으로 — 한 칸에 두 사람이 서는 날에도 바로 읽힙니다 */
+        const ph = isPhoneDuty(e);
+        const rl = ph ? DUTY_ROLE_LABEL.phone : (inDutyPairPeriod(ds) ? DUTY_ROLE_LABEL.minwon : "");
+        return '<span class="dpill duty' + (ph ? " phone" : "") + (mine ? " mine" : "") + (!ph && isDesignated(e.memberId) ? " des" : "") + '"' +
+          ' title="' + esc((rl ? rl + " · " : "") + e.memberName + (!ph && isDesignated(e.memberId) ? " · 간사·간사보조 지명자" : "")) + '">' +
+          (ph ? '<i class="em">☎</i>' : "") + esc(e.memberName) + "</span>";
+      }
       /* 🔗 2인 1조 — 두 사람 이름을 한 배지에 (좁은 칸이라 이모지는 빼고 이름 우선) */
       if (e.mergedCount) {
         const isl = islandNameOfMemo(e.memo);
@@ -7669,6 +7838,7 @@ function renderDuty() {
 
   /* 요약은 지금 보고 있는 달력 모드 기준으로 집계 (당직 모드는 당직자만 — 마일스톤 제외) */
   const from = ymd(new Date(y, m, 1)), to = ymd(new Date(y, m + 1, 0));
+  const pairMonth = isDuty && to >= DUTY_PAIR_FROM && from <= DUTY_PAIR_TO;
   const monthRows = calAll()
     .filter(e => entryEnd(e) >= from && entryStart(e) <= to)
     .sort((a, b) => entryStart(a) < entryStart(b) ? -1 : entryStart(a) > entryStart(b) ? 1 : 0);
@@ -7681,8 +7851,10 @@ function renderDuty() {
 
   let c1val, c1small;
   if (isDuty) {
-    c1val = tList.length ? esc(tList.map(e => e.memberName).join(", ")) : "없음";
-    c1small = (m + 1) + "월 당직 " + dutyMonthRows.length + "건" + (msToday.length ? " · 오늘 " + msToday.map(x => x.type === "board_meeting" ? boardRoundLabel(todayStr) : STATUS[x.type].label).join("·") : "");
+    /* 📞 두 사람이 서는 날은 ☎ 를 붙여 전화당직을 구분합니다 — 예: 「김영환 · ☎ 이상원」 */
+    c1val = tList.length ? esc(tList.slice().sort((a, b) => (isPhoneDuty(a) ? 1 : 0) - (isPhoneDuty(b) ? 1 : 0))
+      .map(e => (isPhoneDuty(e) ? "☎ " : "") + e.memberName).join(" · ")) : "없음";
+    c1small = (m + 1) + "월 당직 " + dutyMonthRows.filter(e => !isPhoneDuty(e)).length + "건" + (msToday.length ? " · 오늘 " + msToday.map(x => x.type === "board_meeting" ? boardRoundLabel(todayStr) : STATUS[x.type].label).join("·") : "");
   } else {
     c1val = tList.length
       ? esc(tList.slice(0, 2).map(e => e.memberName).join(", ")) + (tList.length > 2 ? " 외 " + (tList.length - 2) + "명" : "")
@@ -7716,12 +7888,13 @@ function renderDuty() {
     mySub = isDuty ? "당직 일정을 등록해 보세요" : "섬·교육 일정을 등록해 보세요";
   } else if (myNext.length === 1) {
     myVal = dateLabelOf(mineNext);
-    mySub = (STATUS[mineNext.type] || STATUS.duty).label + (mineNext.memo ? " · " + mineNext.memo : "");
+    mySub = (isDuty ? dutySubLabel(mineNext) : (STATUS[mineNext.type] || STATUS.duty).label) + (mineNext.memo ? " · " + mineNext.memo : "");
   } else {
     /* 2건 이상 — 첫 1건만 보여 주지 않고 남은 일정을 모두 보여 줍니다.
        날짜마다 한 줄로 쌓아 390px 모바일·글씨 4단계(가+++)에서도 잘리거나 넘치지 않게 합니다. */
     myVal = '<span class="mvals">' + myNext.map(e => '<span class="mv">' + esc(dateLabelOf(e)) + "</span>").join("") + "</span>";
-    mySub = (isDuty ? "당직 " : "일정 ") + myNext.length + "건";
+    const phN = myNext.filter(e => isDuty && isPhoneDuty(e)).length;
+    mySub = (isDuty ? "당직 " : "일정 ") + myNext.length + "건" + (phN ? " · ☎ 전화당직 " + phN + "건" : "");
   }
 
   const legendKeys = isDuty ? ["duty", "board_meeting", "opinion_due", "survey_due"] : ["day_island", "overnight_island", "edu"];
@@ -7784,7 +7957,9 @@ function renderDuty() {
       '<div class="grid' + (isDuty ? "" : " wklist") + '" id="calGrid">' + gridHtml + "</div>" +
       (isDuty ? '<div class="holnote" id="holNote">' + holidayNoteHtml(y) + (wkDuty.length ? " · 주말 당직 " + wkDuty.length + "건은 아래 목록" : "") + "</div>" : "") +
       '<div class="legend">' + legendKeys.map(k => '<span><i class="' + STATUS[k].cls + '"></i>' + STATUS[k].em + " " + STATUS[k].label + "</span>").join("") +
+        (isDuty && pairMonth ? '<span><i style="background:#eef4ff;border:1px solid #bfd2ff"></i>☎ 전화당직</span>' : "") +
         (isDuty ? '<span><i style="background:#c4b5fd"></i>🎈 행사일</span>' : "") + "</div>" +
+      (isDuty && pairMonth ? '<div class="holnote" style="margin-top:4px">📞 ' + DUTY_PAIR_FROM + " ~ " + DUTY_PAIR_TO + ' — 칸 위 🏢 민원실 · 아래 ☎ 전화당직 (날짜를 누르면 둘을 따로 바꿀 수 있어요)</div>' : "") +
     "</div>" +
     (isDuty ? "" :
       '<div class="sec-title">이번 달 섬·교육 일정 ' + monthRows.length + "건" + "</div>" +
@@ -7835,11 +8010,16 @@ function dutyPrintData() {
     if (d.getDay() === 0 || d.getDay() === 6) continue;
     const day = new Date(d.getFullYear(), d.getMonth(), d.getDate());
     const ds = ymd(day), inM = day.getMonth() === m;
+    /* 📞 두 사람이 서는 기간 — 🏢 민원실 먼저, ☎️ 전화당직 다음 */
+    const dutyList = inM ? entriesOn(ds).filter(e => e.type === "duty")
+      .sort((a, b) => (isPhoneDuty(a) ? 1 : 0) - (isPhoneDuty(b) ? 1 : 0)) : [];
     cells.push({
       day: day, ds: ds, inM: inM,
       holiday: inM ? holidayName(ds) : "",
       event: inM ? eventOf(ds) : null,
-      names: inM ? entriesOn(ds).filter(e => e.type === "duty").map(e => e.memberName).filter(Boolean) : [],
+      names: dutyList.map(e => e.memberName).filter(Boolean),
+      minwonName: (dutyList.filter(e => !isPhoneDuty(e))[0] || {}).memberName || "",
+      phoneName: inM ? (dutyList.filter(e => isPhoneDuty(e))[0] || {}).memberName || "" : "",
       board: inM && msOn(ds).some(x => x.type === "board_meeting"),
       boardLabel: (inM && msOn(ds).some(x => x.type === "board_meeting")) ? boardRoundLabel(ds) : "",
       today: ds === todayStr
@@ -7853,9 +8033,10 @@ function dutyPrintData() {
 
   return {
     y: y, m: m, team: team, todayStr: todayStr, cells: cells,
+    hasPairDuty: cells.some(c => !!c.phoneName),
     rows: Math.max(1, Math.ceil(cells.length / 5)),
     wkText: wk.length
-      ? "주말 당직 " + wk.map(e => shortDate(entryStart(e)) + "(" + DAYS[new Date(entryStart(e) + "T00:00:00").getDay()] + ") " + e.memberName).join(" · ")
+      ? "주말 당직 " + wk.map(e => shortDate(entryStart(e)) + "(" + DAYS[new Date(entryStart(e) + "T00:00:00").getDay()] + ") " + (isPhoneDuty(e) ? "☎ " : "") + e.memberName).join(" · ")
       : "",
     printDate: todayStr + " (" + DAYS[now.getDay()] + ")",
     fileBase: y + "-" + pad2(m + 1) + "-당직표"
@@ -7874,8 +8055,10 @@ function dutyPrintHtml() {
         (c.board ? '<span class="psd-badge">📋 ' + esc(c.boardLabel || "등판") + "</span>" : "") + "</div>" +
       (c.holiday ? '<div class="psd-hol">' + esc(c.holiday) + "</div>" : "") +
       (c.event ? '<div class="psd-ev">🎈 ' + esc(c.event.title) + "</div>" : "") +
-      (c.names.length ? '<div class="psd-name">' + esc(c.names.join(" · ")) + "</div>"
-                      : (c.inM ? '<div class="psd-name none">당직 없음</div>' : "")) +
+      (c.phoneName
+        ? '<div class="psd-names"><div class="psd-name phone">☎ ' + esc(c.phoneName) + '</div><div class="psd-name">' + esc(c.minwonName || "-") + "</div></div>"
+        : (c.names.length ? '<div class="psd-name">' + esc(c.names.join(" · ")) + "</div>"
+                        : (c.inM ? '<div class="psd-name none">당직 없음</div>' : ""))) +
       "</td>";
   };
 
@@ -7891,6 +8074,7 @@ function dutyPrintHtml() {
       tbody + "</tbody></table>" +
     '<div class="ps-foot">' +
       '<div class="ps-legend"><span><i style="background:#e58a09"></i>당직</span>' +
+        (P.hasPairDuty ? '<span><i style="background:#2563eb"></i>☎ 전화당직</span>' : "") +
         '<span><i style="background:#dc2626"></i>등판</span>' +
         '<span><i style="background:#c4b5fd"></i>행사일</span>' +
         '<span><i style="background:#fbe0e0"></i>공휴일</span></div>' +
@@ -8013,13 +8197,17 @@ function dutyPrintCanvas() {
       ctx.fillText(label, bx + 11, by + badgeH / 2 + 1);
     }
 
-    /* 이름은 칸 아래쪽에 맞춰 이름끼리 줄이 서도록 — 등판이 위로 빠져 이름을 크게 */
+    /* 이름은 칸 아래쪽에 맞춰 이름끼리 줄이 서도록 — 등판이 위로 빠져 이름을 크게
+       📞 두 사람이 서는 날 — 아래 큰 글씨 🏢 민원실 · 그 위 작은 파랑 ☎ 전화당직 */
     const nameBottom = y + h - Math.max(14, h * 0.072);
     let fName = Math.max(30, Math.min(66, h * 0.29));
+    const hasPhone = !!c.phoneName;
     const nameTxt = c.names.length ? c.names.join(" · ") : "";
-    if (nameTxt) {
+    const mainName = hasPhone ? (c.minwonName || "") : nameTxt;
+    if (hasPhone) fName = Math.max(26, Math.round(fName * 0.8));   /* ☎ 줄 자리를 비워 둡니다 */
+    if (mainName) {
       ctx.font = font(fName, 800);
-      while (fName > 23 && ctx.measureText(nameTxt).width > maxW) { fName -= 1; ctx.font = font(fName, 800); }
+      while (fName > 23 && ctx.measureText(mainName).width > maxW) { fName -= 1; ctx.font = font(fName, 800); }
     }
     const nameTop = nameBottom - fName;
 
@@ -8042,10 +8230,16 @@ function dutyPrintCanvas() {
 
     /* 당직자 이름 */
     ctx.textBaseline = "alphabetic"; ctx.textAlign = "left";
-    if (c.names.length) {
+    if (mainName) {
       ctx.font = font(fName, 800); ctx.fillStyle = "#0f1722";
-      ctx.fillText(clip(nameTxt, maxW), px, nameBottom - fName * 0.17);
-    } else if (c.inM) {
+      ctx.fillText(clip(mainName, maxW), px, nameBottom - fName * 0.17);
+    }
+    if (hasPhone) {
+      const fPhone = Math.max(19, Math.min(30, fName * 0.62));
+      ctx.font = font(fPhone, 800); ctx.fillStyle = "#1d4ed8";
+      ctx.fillText(clip("☎ " + c.phoneName, maxW), px, nameBottom - fName * 1.34);
+      if (!mainName) { ctx.fillStyle = "#b6bdc9"; ctx.font = font(Math.max(18, fName * 0.38), 700); ctx.fillText("민원실 없음", px, nameBottom - fName * 0.17); }
+    } else if (c.inM && !mainName) {
       ctx.font = font(Math.max(18, fName * 0.38), 700); ctx.fillStyle = "#b6bdc9";
       ctx.fillText("당직 없음", px, nameBottom - fName * 0.17);
     }
@@ -8065,7 +8259,7 @@ function dutyPrintCanvas() {
   const lgY = footRuleY + 34;
   let lx = M;
   ctx.textBaseline = "middle"; ctx.textAlign = "left"; ctx.font = font(24, 700);
-  [["#e58a09", "당직"], ["#dc2626", "등판"], ["#c4b5fd", "행사일"], ["#fbe0e0", "공휴일"]].forEach(it => {
+  [["#e58a09", "당직"]].concat(P.hasPairDuty ? [["#2563eb", "☎ 전화당직"]] : []).concat([["#dc2626", "등판"], ["#c4b5fd", "행사일"], ["#fbe0e0", "공휴일"]]).forEach(it => {
     ctx.fillStyle = it[0]; rr(lx, lgY - 10, 18, 18, 4); ctx.fill();
     ctx.strokeStyle = "rgba(20,26,36,.12)"; ctx.lineWidth = 1; ctx.stroke();
     ctx.fillStyle = "#4b5565"; ctx.font = font(24, 700);
@@ -10399,7 +10593,9 @@ function pushNotifyEntry(data, prevEntry, dupMembers) {
   const st = STATUS[data.type] || STATUS.duty;
   const ds = String(data.startDate || "");
   const when = ds.length >= 10 ? (Number(ds.slice(5, 7)) + "/" + Number(ds.slice(8, 10))) : ds;
-  const label = st.label || "일정";
+  /* 📞 짝이 있는 기간에는 민원실/전화당직을 알림 문구에도 구분해 표시합니다 */
+  const roleTag = (data.type === "duty" && inDutyPairPeriod(ds)) ? (dutyRoleOf(data) === "phone" ? "☎ 전화당직" : "🏢 민원실") : "";
+  const label = roleTag || st.label || "일정";
   const newName = data.memberName || "";
   const prevName = (prevEntry && prevEntry.memberName) || "";
   if (newName) {
